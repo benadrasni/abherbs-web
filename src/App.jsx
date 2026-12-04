@@ -129,11 +129,19 @@ function StripEn() {
 
 function NotFoundPage({ lang, t }) {
   useEffect(() => {
-    document.title = `${t.not_found} — ${t.app_name}`;
-  }, [t.not_found, t.app_name]);
+    document.title = `${t.page_not_found} — ${t.app_name}`;
+    let tag = document.querySelector('meta[name="description"]');
+    if (!tag) {
+      tag = document.createElement('meta');
+      tag.setAttribute('name', 'description');
+      document.head.appendChild(tag);
+    }
+    const desc = `${t.page_not_found} ${t.seo_home || t.app_name}`.trim();
+    tag.setAttribute('content', desc.slice(0, 240));
+  }, [t.page_not_found, t.app_name, t.seo_home]);
   return (
     <div className="page">
-      <p className="center-msg">{t.not_found}</p>
+      <p className="center-msg">{t.page_not_found}</p>
       <Footer lang={lang} t={t} />
     </div>
   );
@@ -173,6 +181,7 @@ function savePageScroll(key, y) {
 function usePageScroll(location) {
   const navigationType = useNavigationType();
   const prevKey = useRef(pageScrollKey(location));
+  const restoring = useRef(false);
   const key = pageScrollKey(location);
 
   useLayoutEffect(() => {
@@ -181,6 +190,7 @@ function usePageScroll(location) {
     }
     let frame = 0;
     const persist = () => {
+      if (restoring.current) return;
       savePageScroll(prevKey.current, window.scrollY);
     };
     const onScroll = () => {
@@ -202,8 +212,9 @@ function usePageScroll(location) {
   useLayoutEffect(() => {
     const prev = prevKey.current;
     if (prev !== key) {
-      const current = window.scrollY;
-      if (current > 0) savePageScroll(prev, current);
+      if (!restoring.current) {
+        savePageScroll(prev, window.scrollY);
+      }
       prevKey.current = key;
     }
     // About always opens at the top. Plants does too when opened from another
@@ -213,53 +224,69 @@ function usePageScroll(location) {
     if (path === '/' && openAtTop) savePageScroll(key, 0);
     const y = openAtTop ? 0 : (loadPageScrolls().get(key) || 0);
     let cancelled = false;
+    let rafDone = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let ro = null;
+    let timer = 0;
+    restoring.current = true;
+    const isTallEnough = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      return max >= y - 1;
+    };
     const place = () => {
       if (!cancelled) window.scrollTo(0, y);
     };
-    place();
-    // The browser can move the scroll again after this layout pass.
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      place();
-      raf2 = requestAnimationFrame(place);
-    });
-    const stop = () => {
-      cancelled = true;
-    };
-    window.addEventListener('wheel', stop, { passive: true, once: true });
-    window.addEventListener('touchmove', stop, { passive: true, once: true });
-    if (y <= 0) {
-      return () => {
-        cancelled = true;
-        cancelAnimationFrame(raf1);
-        cancelAnimationFrame(raf2);
-        window.removeEventListener('wheel', stop);
-        window.removeEventListener('touchmove', stop);
-      };
-    }
-    const root = document.documentElement;
-    let ro = null;
-    const settled = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (max >= y - 1 && ro) ro.disconnect();
-    };
-    ro = typeof ResizeObserver === 'function'
-      ? new ResizeObserver(() => {
-        place();
-        settled();
-      })
-      : null;
-    if (ro) ro.observe(root);
-    const timer = window.setTimeout(stop, 2500);
-    return () => {
+    const teardown = () => {
       cancelled = true;
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
-      if (ro) ro.disconnect();
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
       window.clearTimeout(timer);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchmove', stop);
     };
+    const finish = () => {
+      restoring.current = false;
+      teardown();
+    };
+    const stop = () => {
+      finish();
+    };
+    place();
+    // The browser can move the scroll again after this layout pass.
+    raf1 = requestAnimationFrame(() => {
+      place();
+      raf2 = requestAnimationFrame(() => {
+        place();
+        rafDone = true;
+        if (y <= 0 || isTallEnough()) finish();
+      });
+    });
+    window.addEventListener('wheel', stop, { passive: true, once: true });
+    window.addEventListener('touchmove', stop, { passive: true, once: true });
+    if (y <= 0) {
+      return teardown;
+    }
+    const root = document.documentElement;
+    ro = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+        place();
+        if (isTallEnough()) {
+          if (ro) {
+            ro.disconnect();
+            ro = null;
+          }
+          if (rafDone) finish();
+        }
+      })
+      : null;
+    if (ro) ro.observe(root);
+    timer = window.setTimeout(stop, 2500);
+    return teardown;
   }, [key, navigationType]);
 }
 

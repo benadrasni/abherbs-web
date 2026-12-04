@@ -52,7 +52,7 @@ export default function HomePage({ lang, t, headers, headersById, labels, taxono
   const [hits, setHits] = useState([]);
   const [hitQuery, setHitQuery] = useState('');
   const [newLists, setNewLists] = useState(null);
-  const [languageLists, setLanguageLists] = useState(null);
+  const [languageLists, setLanguageLists] = useState({ lang: null, data: null });
 
   const families = useMemo(
     () => countByFamily(headers).sort((a, b) => b.count - a.count),
@@ -81,15 +81,17 @@ export default function HomePage({ lang, t, headers, headersById, labels, taxono
     let live = true;
     loadLanguageLists(lang)
       .then((data) => {
-        if (live) setLanguageLists(data && typeof data === 'object' ? data : {});
+        if (live) setLanguageLists({ lang, data: data && typeof data === 'object' ? data : {} });
       })
       .catch(() => {
-        if (live) setLanguageLists({});
+        if (live) setLanguageLists({ lang, data: {} });
       });
     return () => {
       live = false;
     };
   }, [lang]);
+
+  const activeLanguageLists = languageLists.lang === lang ? languageLists.data : null;
 
   const recentGroups = useMemo(() => {
     if (status !== 'ready') return [];
@@ -101,8 +103,8 @@ export default function HomePage({ lang, t, headers, headersById, labels, taxono
   }, [status, newLists, headersById, labels]);
 
   const customLists = useMemo(
-    () => (status === 'ready' ? customListsFromRaw(languageLists, headersById, lang) : []),
-    [status, languageLists, headersById, lang]
+    () => (status === 'ready' ? customListsFromRaw(activeLanguageLists, headersById, lang) : []),
+    [status, activeLanguageLists, headersById, lang]
   );
 
   useEffect(() => {
@@ -210,7 +212,7 @@ export default function HomePage({ lang, t, headers, headersById, labels, taxono
   const hold = catalogHold(status, t);
   // Recent rows and lists arrive on their own requests. Painting the cards
   // before those rows exist lets the rows insert above them.
-  const homeReady = status === 'ready' && newLists != null && languageLists != null;
+  const homeReady = status === 'ready' && newLists != null && activeLanguageLists != null;
 
   return (
     <div className="page">

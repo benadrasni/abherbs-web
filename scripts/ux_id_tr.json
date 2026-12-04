@@ -227,6 +227,10 @@
     "id": "Tumbuhan ini tidak ada dalam katalog.",
     "tr": "Bu bitki katalogda yok."
   },
+  "page_not_found": {
+    "id": "Halaman tidak ditemukan.",
+    "tr": "Sayfa bulunamadı."
+  },
   "loading": {
     "id": "Memuat…",
     "tr": "Yükleniyor…"

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -238,4 +239,17 @@ test('SEO shells do not inherit English plural variants', () => {
   assert.equal(plantsCount('he', 0), '0 צמחים');
   assert.equal(plantsCount('pl', 2), '2 rośliny');
   assert.equal(plantsCount('pl', 5), '5 roślin');
+});
+
+test('page_not_found is localized in every catalog language and distinct from not_found', () => {
+  const locales = JSON.parse(readFileSync(new URL('../src/locales.json', import.meta.url), 'utf8'));
+  const en = locales.en.page_not_found;
+  assert.ok(en && typeof en === 'string');
+  for (const [lang, cat] of Object.entries(locales)) {
+    assert.ok(cat.page_not_found, `${lang}.page_not_found`);
+    assert.notEqual(cat.page_not_found, cat.not_found, `${lang} page_not_found vs not_found`);
+    if (lang !== 'en') {
+      assert.notEqual(cat.page_not_found, en, `${lang}.page_not_found falls back to English`);
+    }
+  }
 });
