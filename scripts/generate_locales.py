@@ -53,6 +53,7 @@ WEB_TO_ARB = {
     "fi": "intl_fi_FI.arb",
     "uk": "intl_uk_UA.arb",
     "zh": "intl_zh_TW.arb",
+    "zh-hans": "intl_zh_CN.arb",
     "id": "intl_id_ID.arb",
     "tr": "intl_tr_TR.arb",
 }
@@ -3581,6 +3582,32 @@ def apply_guide_pair():
         NEW.setdefault(key, {}).update(by_lang)
 
 
+def apply_simplified_chinese(catalogs):
+    """UI chrome only. Traditional zh is left as written. Simplified zh-hans
+    takes OpenCC tw2sp of that Traditional string when its own string is
+    missing, still English, or identical to Traditional. Plant text is not
+    in this file.
+    """
+    traditional = catalogs.get("zh")
+    simplified = catalogs.get("zh-hans")
+    if not traditional or simplified is None:
+        return
+    try:
+        import opencc
+    except ImportError as error:
+        raise SystemExit(
+            "opencc-python-reimplemented is required to build zh-hans"
+        ) from error
+    converter = opencc.OpenCC("tw2sp")
+    english = catalogs.get("en") or {}
+    for key, source in traditional.items():
+        if not isinstance(source, str) or not source:
+            continue
+        current = simplified.get(key)
+        if current is None or current == english.get(key) or current == source:
+            simplified[key] = converter.convert(source)
+
+
 def main():
     apply_ux_overlay()
     apply_privacy_strings()
@@ -3666,6 +3693,8 @@ def main():
             if lang not in catalogs:
                 raise SystemExit("ux extra lang missing from catalogs: " + lang)
             catalogs[lang][key] = text
+
+    apply_simplified_chinese(catalogs)
 
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(catalogs, f, ensure_ascii=False, indent=2)

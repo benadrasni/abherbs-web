@@ -14,6 +14,8 @@ test('mushroom link follows languages the sister site publishes', () => {
   assert.equal(mushroomUrl(''), 'https://whatsthatmushroom.app/');
   assert.equal(mushroomUrl('SK'), 'https://whatsthatmushroom.app/sk/');
   assert.equal(mushroomUrl('xx'), 'https://whatsthatmushroom.app/');
+  assert.equal(mushroomUrl('zh-hans'), 'https://whatsthatmushroom.app/');
+  assert.equal(mushroomIdentifyUrl('zh-hans'), 'https://whatsthatmushroom.app/identify/');
   assert.equal(mushroomIdentifyUrl('en'), 'https://whatsthatmushroom.app/identify/');
   assert.equal(mushroomIdentifyUrl('nope'), 'https://whatsthatmushroom.app/identify/');
   for (const code of PUBLISHED) {

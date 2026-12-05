@@ -32,6 +32,7 @@
     "fi": "Tunnista paljassiemeninen lehtien, kasvupaikan, kävyn tai siemenen ja maailmanosan mukaan.",
     "uk": "Визначте голонасінне за листками, місцем росту, шишкою чи насіниною і частиною світу.",
     "zh": "依葉子、生長的地方、毬果或種子，以及世界的區域來辨認裸子植物。",
+    "zh-hans": "依叶子、生长的地方、毬果或种子，以及世界的区域来辨认裸子植物。",
     "id": "Kenali tumbuhan berbiji terbuka dari daun, tempat tumbuh, runjung atau biji, dan bagian dunia.",
     "tr": "Bir açık tohumluyu yapraklarından, yetiştiği yerden, kozalağından veya tohumundan ve dünyanın bölgesinden tanıyın."
   },
@@ -68,6 +69,7 @@
     "fi": "{n} paljassiemeninen",
     "uk": "{n} голонасінне",
     "zh": "{n} 種裸子植物",
+    "zh-hans": "{n} 种裸子植物",
     "id": "{n} tumbuhan berbiji terbuka",
     "tr": "{n} açık tohumlu"
   },
@@ -104,6 +106,7 @@
     "fi": "{n} paljassiemenista",
     "uk": "{n} голонасінних",
     "zh": "{n} 種裸子植物",
+    "zh-hans": "{n} 种裸子植物",
     "id": "{n} tumbuhan berbiji terbuka",
     "tr": "{n} açık tohumlu"
   },

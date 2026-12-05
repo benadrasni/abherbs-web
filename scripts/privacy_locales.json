@@ -521,6 +521,24 @@
     "privacy_lang": "語言偏好儲存在 Cookie wtf-lang，以便下次開啟同一種語言。這個 Cookie 不是統計。",
     "privacy_contact": "本網站由 Adrian Benko 發行。"
   },
+  "zh-hans": {
+    "privacy": "隐私权",
+    "seo_privacy": "本网站如何使用 Google Analytics，以及如何允许或拒绝。",
+    "ga_banner": "Google Analytics 目前关闭。若要统计页面、搜索、辨识时的选择，以及对商店链接的点按，请允许。Google 会收到这些数据。",
+    "ga_allow": "允许",
+    "ga_refuse": "拒绝",
+    "privacy_lead": "这份说明适用于网站。Android 与 iOS 应用程序另有隐私权政策。",
+    "privacy_app_link": "应用程序隐私权政策",
+    "privacy_analytics_title": "用量统计",
+    "privacy_analytics": "本网站使用 Google Analytics 统计打开的页面、网址中的语言、物种页上的植物、搜索文本，以及对 App Store 与 Google Play 链接的点按。Google 会收到这些数据，包括 Cookie 识别码与 IP 地址。这些数据不与应用程序帐号相连。辨识花朵时，也会送出所选的花色、生育地、花瓣、地区，以及相符的植物数。只有在允许统计之后，搜索才会送出。",
+    "privacy_choice_title": "你的选择",
+    "privacy_choice": "在欧洲经济区、英国与瑞士，统计会保持关闭，直到你允许。其他地区则保持打开，直到你关闭。这项选择保存在这个浏览器。",
+    "privacy_status_on": "这个浏览器已打开统计。",
+    "privacy_status_off": "这个浏览器已关闭统计。",
+    "privacy_lang_title": "语言",
+    "privacy_lang": "语言偏好保存在 Cookie wtf-lang，以便下次打开同一种语言。这个 Cookie 不是统计。",
+    "privacy_contact": "本网站由 Adrian Benko 发行。"
+  },
   "fa": {
     "privacy": "حریم خصوصی",
     "seo_privacy": "این وب‌سایت چگونه از Google Analytics استفاده می‌کند و چگونه آن را اجازه دهید یا رد کنید.",

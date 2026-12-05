@@ -65,12 +65,14 @@ export function countryName(code, lang) {
 const SITE_ORIGIN = 'https://whatsthatflower.com';
 
 /** Languages with path prefixes and SEO shells. English is unprefixed. Keep in sync with scripts/generate_seo.js. */
-export const INDEXED_LANGS = ['en', 'sk', 'de', 'fr', 'cs', 'pl', 'ru', 'es', 'pt', 'ja', 'it', 'nl', 'uk', 'hu', 'da', 'sv', 'no', 'fi', 'et', 'lv', 'lt', 'hr', 'sl', 'sr', 'bg', 'ro', 'hi', 'ko', 'zh', 'fa', 'he', 'ar', 'id', 'tr'];
+export const INDEXED_LANGS = ['en', 'sk', 'de', 'fr', 'cs', 'pl', 'ru', 'es', 'pt', 'ja', 'it', 'nl', 'uk', 'hu', 'da', 'sv', 'no', 'fi', 'et', 'lv', 'lt', 'hr', 'sl', 'sr', 'bg', 'ro', 'hi', 'ko', 'zh', 'zh-hans', 'fa', 'he', 'ar', 'id', 'tr'];
 export const PATH_LANGS = INDEXED_LANGS.filter((code) => code !== 'en');
 
-/** BCP 47 tag for alternate links. Path codes stay short; Traditional Chinese is zh-Hant. */
+/** BCP 47 tag for alternate links. Path codes stay short. Traditional Chinese is zh-Hant; Simplified is zh-Hans. */
 export function hreflangOf(code) {
-  return code === 'zh' ? 'zh-Hant' : code;
+  if (code === 'zh') return 'zh-Hant';
+  if (code === 'zh-hans') return 'zh-Hans';
+  return code;
 }
 
 const LANG_COOKIE = 'wtf-lang';
@@ -82,7 +84,27 @@ export function normPath(pathname) {
 
 export function normalizeLang(code, supported) {
   if (!code) return 'en';
-  let lang = String(code);
+  const raw = String(code);
+  // Before the hyphen strip, or zh-hans would collapse to Traditional zh.
+  const folded = raw.toLowerCase().replace(/_/g, '-');
+  if (
+    folded === 'zh-hans' ||
+    folded.startsWith('zh-hans-') ||
+    folded === 'zh-cn' ||
+    folded === 'zh-sg'
+  ) {
+    return supported && !supported['zh-hans'] ? 'en' : 'zh-hans';
+  }
+  if (
+    folded === 'zh-hant' ||
+    folded.startsWith('zh-hant-') ||
+    folded === 'zh-tw' ||
+    folded === 'zh-hk' ||
+    folded === 'zh-mo'
+  ) {
+    return supported && !supported.zh ? 'en' : 'zh';
+  }
+  let lang = raw;
   if (lang.indexOf('-') > 0) lang = lang.slice(0, lang.indexOf('-'));
   if (lang === 'nb' || lang === 'nn') lang = 'no';
   if (supported && !supported[lang]) return 'en';

@@ -32,7 +32,8 @@ const languages = {
     "tr":"Türkçe",
     "fi":"Suomi",
     "uk":"Українська",
-    "zh":"中文"
+    "zh":"繁體中文",
+    "zh-hans":"简体中文"
 };
 
 export default languages;
