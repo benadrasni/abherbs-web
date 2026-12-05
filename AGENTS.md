@@ -6,7 +6,7 @@ UI chrome and About/Help copy live in `src/locales.json`. Do not fetch Firebase 
 
 ## Language URLs
 
-Indexed languages: **en** unprefixed, **sk / de / fr / cs / pl / ru / es / pt / ja / it / nl / uk / hu / da / sv / no / fi / et / lv / lt / hr / sl / sr / bg / ro / hi / ko / zh / fa / he / ar / id / tr** as the first path segment.
+Indexed languages: **en** unprefixed, **sk / de / fr / cs / pl / ru / es / pt / ja / it / nl / uk / hu / da / sv / no / fi / et / lv / lt / hr / sl / sr / bg / ro / hi / ko / zh / zh-hans / fa / he / ar / id / tr** as the first path segment.
 
 - `https://whatsthatflower.com/plant/Bellis%20perennis/` English (`hreflang` + `x-default`)
 - `https://whatsthatflower.com/de/plant/Bellis%20perennis/` German
@@ -34,6 +34,7 @@ Indexed languages: **en** unprefixed, **sk / de / fr / cs / pl / ru / es / pt / 
 - `https://whatsthatflower.com/hi/plant/Bellis%20perennis/` Hindi
 - `https://whatsthatflower.com/ko/plant/Bellis%20perennis/` Korean
 - `https://whatsthatflower.com/zh/plant/Bellis%20perennis/` Chinese (Traditional; `hreflang` `zh-Hant`)
+- `https://whatsthatflower.com/zh-hans/plant/Bellis%20perennis/` Chinese (Simplified; `hreflang` `zh-Hans`)
 - `https://whatsthatflower.com/fa/plant/Bellis%20perennis/` Persian
 - `https://whatsthatflower.com/he/plant/Bellis%20perennis/` Hebrew
 - `https://whatsthatflower.com/ar/plant/Bellis%20perennis/` Arabic
@@ -44,15 +45,15 @@ Indonesian (`id`, app locale `id_ID`) and Turkish (`tr`, app locale `tr_TR`) are
 
 Other UI languages stay on `?lang=` (not in the sitemap). `/en/...` 301s to the unprefixed URL (Firebase Hosting). The `/en/:path*` destination must keep the trailing slash (`/:path/`) so Google does not get a second hop from `trailingSlash: true`. Old `?lang=de` is rewritten in the client to `/de/...`; a crawler 301 needs a Cloudflare Redirect Rule (Firebase cannot match query strings):
 
-`(http.request.uri.query matches "(^|&)lang=(sk|de|fr|cs|pl|ru|es|pt|ja|it|nl|uk|hu|da|sv|no|fi|et|lv|lt|hr|sl|sr|bg|ro|hi|ko|zh|fa|he|ar|id|tr)(&|$)")` → 301 to `/{lang}` + path, stripping that `lang` param. Skip when the path already starts with `/{lang}`. `lang=en` → same path without the param.
+`(http.request.uri.query matches "(^|&)lang=(sk|de|fr|cs|pl|ru|es|pt|ja|it|nl|uk|hu|da|sv|no|fi|et|lv|lt|hr|sl|sr|bg|ro|hi|ko|zh|zh-hans|fa|he|ar|id|tr)(&|$)")` → 301 to `/{lang}` + path, stripping that `lang` param. Skip when the path already starts with `/{lang}`. `lang=en` → same path without the param.
 
 Old homepage query `?plant=Bellis%20perennis` is rewritten in the client to `/plant/Bellis%20perennis/`. A crawler 301 also needs a Cloudflare Redirect Rule (keep **Preserve query string** off so `plant` is dropped):
 
-- When: `len(http.request.uri.args["plant"]) > 0` and path is `/` or `/{lang}/` for an indexed path lang (`sk|de|fr|cs|pl|ru|es|pt|ja|it|nl|uk|hu|da|sv|no|fi|et|lv|lt|hr|sl|sr|bg|ro|hi|ko|zh|fa|he|ar|id|tr`).
+- When: `len(http.request.uri.args["plant"]) > 0` and path is `/` or `/{lang}/` for an indexed path lang (`sk|de|fr|cs|pl|ru|es|pt|ja|it|nl|uk|hu|da|sv|no|fi|et|lv|lt|hr|sl|sr|bg|ro|hi|ko|zh|zh-hans|fa|he|ar|id|tr`).
 - Then: Dynamic 301 to `concat("https://whatsthatflower.com", <lang prefix or empty>, "/plant/", url_encode(http.request.uri.args["plant"][0]), "/")`. If `lang` is also in the query, use that prefix (same codes); `lang=en` stays unprefixed.
 - Place this next to the `?lang=` rule. If both `plant` and `lang` are present, one hop to `/{lang}/plant/{name}/` is better than `?lang=` first then `?plant=`.
 
-`scripts/generate_seo.js` writes shells with hreflang for the thirty-four indexed languages. The sitemap does not repeat those links: `sitemap.xml` is an index of `sitemap-N.xml` files, each under 45,000 URLs. Keep `INDEXED_LANGS` in sync with `src/lib.js`. Client `withLang` / `plantPath` links include a trailing slash so they match the sitemap and do not 301. Chinese shells use `hreflang="zh-Hant"` and `og:locale` `zh_TW`; Persian, Hebrew, and Arabic shells set `dir="rtl"`. Indonesian `og:locale` is `id_ID`; Turkish is `tr_TR`. The Cloudflare `?lang=` 301 group above should include `id` and `tr` as well as `zh`, `fa`, `he`, `ar`, `sr`, `bg`, `ro`, `hi`, and `ko`. There is no API token in this repo, so the live rule is unchanged until someone edits it in Cloudflare. Sitemap shells for `/id/` and `/tr/` are written by `generate_seo.js` during `npm run build`.
+`scripts/generate_seo.js` writes shells with hreflang for the thirty-five indexed languages. The sitemap does not repeat those links: `sitemap.xml` is an index of `sitemap-N.xml` files, each under 45,000 URLs. Keep `INDEXED_LANGS` in sync with `src/lib.js`. Client `withLang` / `plantPath` links include a trailing slash so they match the sitemap and do not 301. Traditional Chinese shells (`/zh/`) use `hreflang="zh-Hant"` and `og:locale` `zh_TW`; Simplified Chinese shells (`/zh-hans/`) use `hreflang="zh-Hans"` and `og:locale` `zh_CN`; Persian, Hebrew, and Arabic shells set `dir="rtl"`. Indonesian `og:locale` is `id_ID`; Turkish is `tr_TR`. The Cloudflare `?lang=` 301 group above should include `id`, `tr`, and `zh-hans` as well as `zh`, `fa`, `he`, `ar`, `sr`, `bg`, `ro`, `hi`, and `ko`. There is no API token in this repo, so the live rule is unchanged until someone edits it in Cloudflare. Sitemap shells for `/id/`, `/tr/`, and `/zh-hans/` are written by `generate_seo.js` during `npm run build`.
 
 ## Deploy Hosting
 

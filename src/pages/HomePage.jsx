@@ -211,8 +211,9 @@ export default function HomePage({ lang, t, headers, headersById, labels, taxono
 
   const hold = catalogHold(status, t);
   // Recent rows and lists arrive on their own requests. Painting the cards
-  // before those rows exist lets the rows insert above them.
-  const homeReady = status === 'ready' && newLists != null && activeLanguageLists != null;
+  // before those rows exist lets the rows insert above them. Once loaded,
+  // switching languages keeps the page mounted while the new language's lists load.
+  const homeReady = status === 'ready' && newLists != null && languageLists.data != null;
 
   return (
     <div className="page">

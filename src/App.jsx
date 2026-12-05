@@ -178,10 +178,23 @@ function savePageScroll(key, y) {
   }
 }
 
+const SCROLL_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'PageDown',
+  'PageUp',
+  'Home',
+  'End',
+  ' ',
+]);
+
 function usePageScroll(location) {
   const navigationType = useNavigationType();
+  const navTypeRef = useRef(navigationType);
+  navTypeRef.current = navigationType;
   const prevKey = useRef(pageScrollKey(location));
   const restoring = useRef(false);
+  const restoreState = useRef({ target: 0, placedY: 0, rafDone: false, finish: null });
   const key = pageScrollKey(location);
 
   useLayoutEffect(() => {
@@ -194,6 +207,18 @@ function usePageScroll(location) {
       savePageScroll(prevKey.current, window.scrollY);
     };
     const onScroll = () => {
+      if (restoring.current) {
+        const state = restoreState.current;
+        if (state.rafDone) {
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const clamped = Math.min(state.target, max);
+          const y = window.scrollY;
+          if (Math.abs(y - state.placedY) > 1 && Math.abs(y - clamped) > 1) {
+            if (state.finish) state.finish();
+            else restoring.current = false;
+          }
+        }
+      }
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
@@ -220,22 +245,25 @@ function usePageScroll(location) {
     // About always opens at the top. Plants does too when opened from another
     // page, so a saved catalog offset is not reused. Back still restores it.
     const path = contentPath(key);
-    const openAtTop = path === '/about' || (path === '/' && navigationType !== 'POP');
+    const openAtTop = path === '/about' || (path === '/' && navTypeRef.current !== 'POP');
     if (path === '/' && openAtTop) savePageScroll(key, 0);
     const y = openAtTop ? 0 : (loadPageScrolls().get(key) || 0);
     let cancelled = false;
-    let rafDone = false;
     let raf1 = 0;
     let raf2 = 0;
     let ro = null;
     let timer = 0;
     restoring.current = true;
+    const state = { target: y, placedY: 0, rafDone: false, finish: null };
+    restoreState.current = state;
     const isTallEnough = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       return max >= y - 1;
     };
     const place = () => {
-      if (!cancelled) window.scrollTo(0, y);
+      if (cancelled) return;
+      window.scrollTo(0, y);
+      state.placedY = window.scrollY;
     };
     const teardown = () => {
       cancelled = true;
@@ -248,13 +276,21 @@ function usePageScroll(location) {
       window.clearTimeout(timer);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchmove', stop);
+      window.removeEventListener('keydown', onKeyDown);
+      if (restoreState.current === state) {
+        state.finish = null;
+      }
     };
     const finish = () => {
       restoring.current = false;
       teardown();
     };
+    state.finish = finish;
     const stop = () => {
       finish();
+    };
+    const onKeyDown = (event) => {
+      if (SCROLL_KEYS.has(event.key)) stop();
     };
     place();
     // The browser can move the scroll again after this layout pass.
@@ -262,12 +298,13 @@ function usePageScroll(location) {
       place();
       raf2 = requestAnimationFrame(() => {
         place();
-        rafDone = true;
+        state.rafDone = true;
         if (y <= 0 || isTallEnough()) finish();
       });
     });
     window.addEventListener('wheel', stop, { passive: true, once: true });
     window.addEventListener('touchmove', stop, { passive: true, once: true });
+    window.addEventListener('keydown', onKeyDown, { passive: true });
     if (y <= 0) {
       return teardown;
     }
@@ -280,14 +317,14 @@ function usePageScroll(location) {
             ro.disconnect();
             ro = null;
           }
-          if (rafDone) finish();
+          if (state.rafDone) finish();
         }
       })
       : null;
     if (ro) ro.observe(root);
     timer = window.setTimeout(stop, 2500);
     return teardown;
-  }, [key, navigationType]);
+  }, [key]);
 }
 
 export default function App() {

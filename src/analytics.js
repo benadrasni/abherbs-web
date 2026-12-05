@@ -244,7 +244,7 @@ export function trackFilterResult({ kind, color, habitat, petal, leaf, cone, reg
   const coneValue = String(cone || '').trim().slice(0, 40);
   const regionValue = (String(region || '').trim() || 'any').slice(0, 40);
   const active = Boolean(
-    colorValue || petalValue || leafValue || coneValue || habitatValue !== 'any' || regionValue !== 'any'
+    kindValue || colorValue || petalValue || leafValue || coneValue || habitatValue !== 'any' || regionValue !== 'any'
   );
   if (!active) {
     queuedFilter = null;

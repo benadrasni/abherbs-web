@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import { appleSmartBanner } from '../appLink.mjs';
-import { INDEXED_LANGS, RTL, canonicalUrl, contentPath, hreflangOf, hreflangUrls } from '../lib';
+import {
+  INDEXED_LANGS,
+  RTL,
+  canonicalUrl,
+  contentPath,
+  hreflangOf,
+  hreflangUrls,
+  isKnownRoute,
+} from '../lib';
 
 function setLink(rel, href, hreflang) {
   const selector = hreflang
@@ -36,8 +44,24 @@ function setMetaName(name, content) {
   tag.setAttribute('content', content);
 }
 
+function removeSelector(selector) {
+  document.head.querySelectorAll(selector).forEach((node) => node.remove());
+}
+
 export default function SeoHead({ lang, pathname, search, description }) {
   useEffect(() => {
+    document.documentElement.lang = hreflangOf(lang);
+    document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr';
+
+    if (!isKnownRoute(pathname)) {
+      removeSelector('link[rel="canonical"]');
+      removeSelector('link[rel="alternate"][hreflang]');
+      removeSelector('meta[property="og:url"]');
+      setMetaName('robots', 'noindex');
+      return;
+    }
+
+    removeSelector('meta[name="robots"]');
     const params = new URLSearchParams(search || '');
     const plant = params.get('plant');
     const path = plant ? `/plant/${plant}` : pathname;
@@ -50,14 +74,11 @@ export default function SeoHead({ lang, pathname, search, description }) {
     const page = contentPath(pathname);
     if (page === '/' && !plant && description) setMetaName('description', description);
 
-    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((node) => node.remove());
+    removeSelector('link[rel="alternate"][hreflang]');
     if (indexed) {
       const urls = hreflangUrls(path);
       Object.keys(urls).forEach((code) => setLink('alternate', urls[code], code));
     }
-
-    document.documentElement.lang = hreflangOf(lang);
-    document.documentElement.dir = RTL.has(lang) ? 'rtl' : 'ltr';
   }, [lang, pathname, search, description]);
 
   return null;

@@ -135,6 +135,29 @@ export function contentPath(pathname) {
   return norm;
 }
 
+const STATIC_ROUTES = new Set([
+  'identify',
+  'about',
+  'help',
+  'privacy',
+  'families',
+  'genera',
+  'translate_flower',
+  'translate_app',
+]);
+const PARAM_ROUTES = new Set(['family', 'genus', 'list', 'plant']);
+
+export function isKnownRoute(pathname) {
+  const norm = normPath(pathname);
+  const rawParts = norm.split('/').filter(Boolean);
+  const withoutEn = rawParts[0] === 'en' ? '/' + rawParts.slice(1).join('/') : norm;
+  const parts = contentPath(withoutEn).split('/').filter(Boolean);
+  if (!parts.length) return true;
+  if (parts.length === 1) return STATIC_ROUTES.has(parts[0]);
+  if (parts.length === 2) return PARAM_ROUTES.has(parts[0]);
+  return false;
+}
+
 export function withLang(path, lang) {
   const raw = path || '/';
   const qIndex = raw.indexOf('?');

@@ -208,10 +208,27 @@ function stripSeo(html) {
   return String(html || '')
     .replace(/<link rel="canonical"[^>]*>/g, '')
     .replace(/<link rel="alternate" hreflang="[^"]+"[^>]*>/g, '')
+    .replace(/<meta name="robots"[^>]*>/g, '')
     .replace(/<meta property="og:[^"]+"[^>]*>/g, '')
     .replace(/<meta name="twitter:[^"]+"[^>]*>/g, '')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<div id="root"><\/div><noscript>[\s\S]*?<\/noscript>/g, '<div id="root"></div>');
+}
+
+function notFoundHtml(template) {
+  const app = t('en', 'app_name') || APP;
+  const heading = t('en', 'page_not_found') || 'Page not found';
+  const title = escapeHtml(heading + ' — ' + app);
+  const description = escapeHtml((heading + ' ' + (t('en', 'seo_home') || app)).trim().slice(0, 240));
+  return stripSeo(template)
+    .replace(/<html lang="[^"]*"(?: dir="[^"]*")?>/, '<html lang="en" dir="ltr">')
+    .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
+    .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + description + '">')
+    .replace('</head>', '<meta name="robots" content="noindex"></head>')
+    .replace(
+      '<div id="root"></div>',
+      '<div id="root"></div><noscript><h1>' + escapeHtml(heading) + '</h1><p>' + description + '</p></noscript>'
+    );
 }
 
 function inject(template, opts) {
@@ -513,6 +530,8 @@ async function main() {
       });
   });
 
+  fs.writeFileSync(path.join(BUILD, '404.html'), notFoundHtml(template));
+
   const sitemap = writeSitemaps(entries);
   console.log(
     'seo pages',
@@ -538,4 +557,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { plantsCount };
+module.exports = { notFoundHtml, plantsCount };
