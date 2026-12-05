@@ -1603,7 +1603,7 @@ NEW = {
         "id": "Bunga apa itu?",
         "tr": "Bu çiçek nedir?",
     },
-    "about": {"en": "About", "sk": "O projekte", "hi": "परिचय", "ko": "소개"},
+    "about": {"en": "About", "sk": "O projekte", "hi": "परिचय", "ko": "소개", "zh": "關於"},
     "help": {
         "en": "Help",
         "zh": "說明",
