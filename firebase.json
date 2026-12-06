@@ -66,12 +66,6 @@
         "type": 301
       }
     ],
-    "rewrites": [
-      {
-        "regex": "^/(?:(?:sk|de|fr|cs|pl|ru|es|pt|ja|it|nl|uk|hu|da|sv|no|fi|et|lv|lt|hr|sl|sr|bg|ro|hi|ko|zh|zh-hans|fa|he|ar|id|tr)/)?list/[^/]+/?$",
-        "destination": "/index.html"
-      }
-    ],
     "headers": [
       {
         "source": "**",

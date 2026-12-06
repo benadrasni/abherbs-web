@@ -75,7 +75,7 @@ export default function SeoHead({ lang, pathname, search, description }) {
     if (page === '/' && !plant && description) setMetaName('description', description);
 
     removeSelector('link[rel="alternate"][hreflang]');
-    if (indexed) {
+    if (indexed && !page.startsWith('/list/')) {
       const urls = hreflangUrls(path);
       Object.keys(urls).forEach((code) => setLink('alternate', urls[code], code));
     }

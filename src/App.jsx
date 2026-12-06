@@ -24,6 +24,7 @@ import {
   withLang,
   writeLangCookie,
 } from './lib';
+import { shouldSaveScrollOnLeave } from './scrollRestore.mjs';
 import AboutPage from './pages/AboutPage';
 import FamiliesPage from './pages/FamiliesPage';
 import GeneraPage from './pages/GeneraPage';
@@ -202,10 +203,17 @@ function usePageScroll(location) {
       window.history.scrollRestoration = 'manual';
     }
     let frame = 0;
-    const persist = () => {
-      if (restoring.current) return;
+    const persist = (leaving = false) => {
+      if (
+        leaving
+          ? !shouldSaveScrollOnLeave(restoring.current, restoreState.current, window.scrollY)
+          : restoring.current
+      ) {
+        return;
+      }
       savePageScroll(prevKey.current, window.scrollY);
     };
+    const onPageHide = () => persist(true);
     const onScroll = () => {
       if (restoring.current) {
         const state = restoreState.current;
@@ -226,18 +234,18 @@ function usePageScroll(location) {
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pagehide', persist);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', persist);
+      window.removeEventListener('pagehide', onPageHide);
     };
   }, []);
 
   useLayoutEffect(() => {
     const prev = prevKey.current;
     if (prev !== key) {
-      if (!restoring.current) {
+      if (shouldSaveScrollOnLeave(restoring.current, restoreState.current, window.scrollY)) {
         savePageScroll(prev, window.scrollY);
       }
       prevKey.current = key;

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const require = createRequire(import.meta.url);
-const { notFoundHtml } = require('./generate_seo.js');
+const { inject, listEntryCount, notFoundHtml } = require('./generate_seo.js');
+import { shouldSaveScrollOnLeave } from '../src/scrollRestore.mjs';
 
 async function loadModules(paths) {
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -73,7 +74,7 @@ test('isKnownRoute distinguishes valid routes from unknown 404 paths', async () 
   }
 });
 
-test('404.html shell has noindex and no canonical or hreflang', () => {
+test('404.html shell has noindex, no canonical or hreflang, and prefix head localization', () => {
   const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const html = notFoundHtml(template);
   assert.match(html, /<meta name="robots" content="noindex">/);
@@ -81,21 +82,52 @@ test('404.html shell has noindex and no canonical or hreflang', () => {
   assert.doesNotMatch(html, /hreflang=/);
   assert.doesNotMatch(html, /property="og:url"/);
   assert.match(html, /<title>Page not found\. — What's that flower\?<\/title>/);
+  assert.match(html, /"de":\["de","ltr","Seite nicht gefunden\./);
+  assert.match(html, /"ar":\["ar","rtl",/);
+  assert.match(html, /"zh-hans":\["zh-Hans","ltr",/);
+
+  const deHtml = notFoundHtml(template, 'de');
+  assert.match(deHtml, /<html lang="de" dir="ltr">/);
+  assert.match(deHtml, /<title>Seite nicht gefunden\. — /);
 });
 
-test('firebase.json does not catch-all rewrite unknown URLs and rewrites list routes', () => {
+test('list SEO shells omit cross-language hreflang and listEntryCount counts species, states, and genera', () => {
+  const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = inject(template, {
+    lang: 'cs',
+    parts: ['list', 'Rostlina roku'],
+    url: 'https://whatsthatflower.com/cs/list/Rostlina%20roku/',
+    title: 'Rostlina roku — Co je to za květinu?',
+    description: 'Rostlina roku.',
+    hreflang: false,
+  });
+  assert.match(html, /<link rel="canonical" href="https:\/\/whatsthatflower\.com\/cs\/list\/Rostlina%20roku\/">/);
+  assert.doesNotMatch(html, /hreflang=/);
+
+  const headersById = { 1: { id: 1, name: 'Bellis perennis' }, 2: { id: 2, name: 'Rosa canina' } };
+  assert.equal(listEntryCount(null, headersById), 0);
+  assert.equal(listEntryCount({ list: { 999: 1 } }, headersById), 0);
+  assert.equal(listEntryCount({ list: { 1: 2024, 2: 2025 } }, headersById), 2);
+  assert.equal(
+    listEntryCount({ list: { 1: { A: 1, B: 1 } }, genera: { Rosa: { C: 1, D: 1 } } }, headersById),
+    4
+  );
+});
+
+test('firebase.json has no wildcard rewrites so unknown /list/ URLs return 404', () => {
   const config = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
   const rewrites = config.hosting.rewrites || [];
-  assert.equal(rewrites.some((r) => r.source === '**'), false);
-  assert.equal(rewrites.length, 1);
-  const re = new RegExp(rewrites[0].regex);
-  assert.equal(re.test('/list/Rostlina%20roku/'), true);
-  assert.equal(re.test('/de/list/Blume%20des%20Jahres/'), true);
-  assert.equal(re.test('/zh-hans/list/Example/'), true);
-  assert.equal(re.test('/bogus/'), false);
-  assert.equal(re.test('/de/bogus/'), false);
-  assert.equal(re.test('/list/'), false);
-  assert.equal(re.test('/list/a/b/'), false);
+  assert.equal(rewrites.length, 0);
+});
+
+test('shouldSaveScrollOnLeave saves mid-restore when user moved or target reached, preserves clamped target otherwise', () => {
+  assert.equal(shouldSaveScrollOnLeave(false, { target: 1200, placedY: 0 }, 0), true);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 0, placedY: 0 }, 450), true);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 0, placedY: 0 }, 0), true);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 1200, placedY: 1200 }, 1200), true);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 1200, placedY: 500 }, 200), true);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 1200, placedY: 500 }, 500), false);
+  assert.equal(shouldSaveScrollOnLeave(true, { target: 1200, placedY: 0 }, 0), false);
 });
 
 test('trackFilterResult sends filter_result when only kind=conifer is set', async () => {

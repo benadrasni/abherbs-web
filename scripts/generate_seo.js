@@ -215,19 +215,52 @@ function stripSeo(html) {
     .replace(/<div id="root"><\/div><noscript>[\s\S]*?<\/noscript>/g, '<div id="root"></div>');
 }
 
-function notFoundHtml(template) {
-  const app = t('en', 'app_name') || APP;
-  const heading = t('en', 'page_not_found') || 'Page not found';
-  const title = escapeHtml(heading + ' — ' + app);
-  const description = escapeHtml((heading + ' ' + (t('en', 'seo_home') || app)).trim().slice(0, 240));
+function notFoundCopy(lang) {
+  const code = lang || 'en';
+  const app = t(code, 'app_name') || APP;
+  const heading = t(code, 'page_not_found') || 'Page not found';
+  const title = heading + ' — ' + app;
+  const description = (heading + ' ' + (t(code, 'seo_home') || app)).trim().slice(0, 240);
+  return {
+    lang: hreflangOf(code),
+    dir: RTL_LANGS.has(code) ? 'rtl' : 'ltr',
+    heading,
+    title,
+    description,
+  };
+}
+
+function notFoundInlineScript() {
+  const byPrefix = {};
+  INDEXED_LANGS.forEach((code) => {
+    if (code === 'en') return;
+    const copy = notFoundCopy(code);
+    byPrefix[code] = [copy.lang, copy.dir, copy.title, copy.description];
+  });
+  const data = JSON.stringify(byPrefix).replace(/</g, '\\u003c');
+  return (
+    '<script>(function(){var m=' +
+    data +
+    ';var seg=(location.pathname.split("/")[1]||"").toLowerCase();var e=m[seg];if(!e)return;' +
+    'var d=document.documentElement;d.lang=e[0];d.dir=e[1];document.title=e[2];' +
+    'var meta=document.querySelector(\'meta[name="description"]\');if(meta)meta.setAttribute("content",e[3]);' +
+    '})();</script>'
+  );
+}
+
+function notFoundHtml(template, lang = 'en') {
+  const copy = notFoundCopy(lang);
+  const title = escapeHtml(copy.title);
+  const description = escapeHtml(copy.description);
+  const headExtra = '<meta name="robots" content="noindex">' + (lang === 'en' ? notFoundInlineScript() : '');
   return stripSeo(template)
-    .replace(/<html lang="[^"]*"(?: dir="[^"]*")?>/, '<html lang="en" dir="ltr">')
+    .replace(/<html lang="[^"]*"(?: dir="[^"]*")?>/, '<html lang="' + copy.lang + '" dir="' + copy.dir + '">')
     .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + description + '">')
-    .replace('</head>', '<meta name="robots" content="noindex"></head>')
+    .replace('</head>', headExtra + '</head>')
     .replace(
       '<div id="root"></div>',
-      '<div id="root"></div><noscript><h1>' + escapeHtml(heading) + '</h1><p>' + description + '</p></noscript>'
+      '<div id="root"></div><noscript><h1>' + escapeHtml(copy.heading) + '</h1><p>' + description + '</p></noscript>'
     );
 }
 
@@ -257,7 +290,7 @@ function inject(template, opts) {
   const extra = [
     '<link rel="canonical" href="' + url + '">',
   ]
-    .concat(hreflangTags(opts.parts || []))
+    .concat(opts.hreflang === false ? [] : hreflangTags(opts.parts || []))
     .concat([
       '<meta property="og:type" content="website">',
       '<meta property="og:site_name" content="' + escapeHtml(t(lang, 'app_name') || APP) + '">',
@@ -336,6 +369,49 @@ function writeSitemaps(entries) {
   return { urls: locs.length, files: names };
 }
 
+function listEntryCount(rec, headersById) {
+  if (!rec || typeof rec !== 'object') return 0;
+  let plantCount = 0;
+  let stateCount = 0;
+  const list = rec.list;
+  if (Array.isArray(list)) {
+    list.forEach((value, idx) => {
+      if (!value) return;
+      const id = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))
+        ? Number(value)
+        : idx;
+      if (headersById[id]) plantCount += 1;
+    });
+  } else if (list && typeof list === 'object') {
+    Object.keys(list).forEach((key) => {
+      const value = list[key];
+      if (!value) return;
+      const id = Number(key);
+      if (Number.isNaN(id) || !headersById[id]) return;
+      plantCount += 1;
+      if (typeof value === 'string' && value.trim()) {
+        stateCount += 1;
+      } else if (typeof value === 'object') {
+        const labels = Object.keys(value).filter((k) => value[k]);
+        stateCount += labels.length;
+      }
+    });
+  }
+  let genusCount = 0;
+  if (rec.genera && typeof rec.genera === 'object') {
+    Object.keys(rec.genera).forEach((genus) => {
+      const value = rec.genera[genus];
+      if (!value) return;
+      if (typeof value === 'object') {
+        genusCount += Object.keys(value).filter((k) => value[k]).length;
+      } else {
+        genusCount += 1;
+      }
+    });
+  }
+  return (stateCount || plantCount) + genusCount;
+}
+
 async function main() {
   const { taxonLabel } = await import('../src/taxonNames.mjs');
   const { spokenName } = await import('../src/spokenName.mjs');
@@ -360,14 +436,19 @@ async function main() {
       }))
     )
   );
-  const [webCatalog, count, headers] = await Promise.all([
+  const [webCatalog, count, headers, listsByLang] = await Promise.all([
     getJson(DB + '/web/catalog.json').catch(() => null),
     getJson(DB + '/plants_to_update/count.json').catch(() => null),
     getJson(DB + '/plants_headers.json'),
+    getJson(DB + '/lists_custom/by%20language.json').catch(() => null),
   ]);
   const catalogRows = namedRows(webCatalog);
   const headerRows = namedRows(headers);
   const plants = catalogCovers(catalogRows, count) ? catalogRows : headerRows;
+  const headersById = {};
+  plants.forEach((header) => {
+    if (header.id != null) headersById[header.id] = header;
+  });
   const packByLang = {};
   langPacks.forEach((pack) => {
     packByLang[pack.lang] = pack;
@@ -498,7 +579,7 @@ async function main() {
         });
       });
 
-    Object.keys(genera)
+      Object.keys(genera)
       .sort()
       .forEach((genus) => {
         const n = genera[genus];
@@ -524,6 +605,29 @@ async function main() {
             '</h1>' +
             (common ? '<p><i>' + escapeHtml(genus) + '</i></p>' : '') +
             '<p>' +
+            escapeHtml(description) +
+            '</p>',
+        });
+      });
+
+    const langLists = (listsByLang && listsByLang[lang] && typeof listsByLang[lang] === 'object')
+      ? listsByLang[lang]
+      : {};
+    Object.keys(langLists)
+      .sort()
+      .forEach((listName) => {
+        const rec = langLists[listName];
+        const n = listEntryCount(rec, headersById);
+        if (!n) return;
+        const description = (listName + '. ' + t(lang, 'list_lede') + ' ' + plantsCount(lang, n)).trim();
+        emit(lang, ['list', listName], {
+          title: listName + ' — ' + app,
+          description,
+          hreflang: false,
+          noscript:
+            '<h1>' +
+            escapeHtml(listName) +
+            '</h1><p>' +
             escapeHtml(description) +
             '</p>',
         });
@@ -557,4 +661,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { notFoundHtml, plantsCount };
+module.exports = { inject, listEntryCount, notFoundHtml, plantsCount };

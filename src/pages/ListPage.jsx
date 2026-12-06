@@ -84,9 +84,31 @@ export default function ListPage({ lang, t, headersById, labels, taxonomy, statu
   }, [raw, headersById, labels, lang, taxonomy]);
 
   const loaded = raw !== undefined;
+  const missing = loaded && raw === null;
   const hold = catalogHold(status, t);
 
   useEffect(() => {
+    if (missing) {
+      document.title = `${t.page_not_found} — ${t.app_name}`;
+      document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:url"]')
+        .forEach((node) => node.remove());
+      let robots = document.head.querySelector('meta[name="robots"]');
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.setAttribute('name', 'robots');
+        document.head.appendChild(robots);
+      }
+      robots.setAttribute('content', 'noindex');
+      let tag = document.querySelector('meta[name="description"]');
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('name', 'description');
+        document.head.appendChild(tag);
+      }
+      const desc = `${t.page_not_found} ${t.seo_home || t.app_name}`.trim();
+      tag.setAttribute('content', desc.slice(0, 240));
+      return;
+    }
     document.title = name ? `${name} — ${t.app_name}` : t.app_name;
     if (hold || !loaded) return;
     let tag = document.querySelector('meta[name="description"]');
@@ -99,7 +121,16 @@ export default function ListPage({ lang, t, headersById, labels, taxonomy, statu
       ? `${name}. ${t.list_lede} ${t.plants_count(items.length)}`
       : `${t.list_lede} ${t.plants_count(items.length)}`;
     tag.setAttribute('content', desc.slice(0, 240));
-  }, [name, hold, loaded, items.length, t]);
+  }, [name, hold, loaded, missing, items.length, t]);
+
+  if (missing) {
+    return (
+      <div className="page">
+        <p className="center-msg">{t.page_not_found}</p>
+        <Footer lang={lang} t={t} />
+      </div>
+    );
+  }
 
   const sourceUrl = raw && typeof raw.sourceUrl === 'string' ? raw.sourceUrl.trim() : '';
 
