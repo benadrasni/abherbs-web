@@ -138,7 +138,6 @@ export function contentPath(pathname) {
 const STATIC_ROUTES = new Set([
   'identify',
   'about',
-  'help',
   'privacy',
   'families',
   'genera',

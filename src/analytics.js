@@ -10,7 +10,6 @@ const TITLE_GAP = ' — ';
 const PAGE_TYPES = new Set([
   'identify',
   'about',
-  'help',
   'privacy',
   'families',
   'genera',

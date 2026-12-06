@@ -497,7 +497,6 @@ async function main() {
       ['genera', t(lang, 'genera'), t(lang, 'seo_genera')],
       ['identify', t(lang, 'identify'), t(lang, 'seo_identify')],
       ['about', t(lang, 'about'), t(lang, 'seo_about')],
-      ['help', t(lang, 'help'), t(lang, 'seo_help')],
       ['privacy', t(lang, 'privacy'), t(lang, 'seo_privacy')],
     ];
     staticPages.forEach(([slug, heading, description]) => {

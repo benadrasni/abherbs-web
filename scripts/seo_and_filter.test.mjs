@@ -54,6 +54,9 @@ test('isKnownRoute distinguishes valid routes from unknown 404 paths', async () 
       assert.equal(isKnownRoute(p), true, `expected known: ${p}`);
     }
     const unknown = [
+      '/help',
+      '/help/',
+      '/de/help/',
       '/bogus',
       '/bogus/',
       '/de/bogus',
