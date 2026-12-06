@@ -90,10 +90,8 @@ function migratedLocation(location) {
   if (qLangRaw) {
     const pathLang = langFromPath(pathname);
     const qLang = normalizeLang(qLangRaw, languages);
-    if (pathLang !== 'en' || PATH_LANGS.includes(qLang) || qLang === 'en') {
-      params.delete('lang');
-      if (pathLang === 'en') pathname = withLang(contentPath(pathname), qLang);
-    }
+    params.delete('lang');
+    if (pathLang === 'en') pathname = withLang(contentPath(pathname), qLang);
   }
 
   const qPlant = params.get('plant');
@@ -109,12 +107,9 @@ function migratedLocation(location) {
     if (name) pathname = plantPath(name, langFromPath(pathname));
   }
 
-  if (normPath(pathname) === '/' && !params.get('lang') && !params.get('plant')) {
+  if (normPath(pathname) === '/' && !params.get('plant')) {
     const preferred = normalizeLang(readLangCookie(), languages);
-    if (preferred && preferred !== 'en') {
-      if (PATH_LANGS.includes(preferred)) pathname = withLang('/', preferred);
-      else params.set('lang', preferred);
-    }
+    if (PATH_LANGS.includes(preferred)) pathname = withLang('/', preferred);
   }
 
   const dest = joinPath(pathname, params, hash);

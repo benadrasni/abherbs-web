@@ -170,8 +170,6 @@ export function withLang(path, lang) {
   let body = pathname;
   if (PATH_LANGS.includes(code)) {
     body = pathname === '/' ? '/' + code : '/' + code + pathname;
-  } else if (code !== 'en') {
-    params.set('lang', code);
   }
   if (body !== '/') body += '/';
   const q = params.toString();
