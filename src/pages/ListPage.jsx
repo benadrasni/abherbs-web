@@ -24,19 +24,29 @@ function withLabel(header, labels) {
 export default function ListPage({ lang, t, headersById, labels, taxonomy, status }) {
   const params = useParams();
   const name = decodeRouteParam(params.name || '');
-  const [raw, setRaw] = useState(undefined);
+  const [listState, setListState] = useState({ status: 'loading', data: null });
 
   useEffect(() => {
     let live = true;
-    setRaw(undefined);
+    setListState({ status: 'loading', data: null });
     loadLanguageList(lang, name)
       .then((data) => {
-        if (live) setRaw(data && typeof data === 'object' ? data : null);
+        if (!live) return;
+        if (data && typeof data === 'object') {
+          setListState({ status: 'ready', data });
+        } else {
+          setListState({ status: 'missing', data: null });
+        }
+      })
+      .catch(() => {
+        if (live) setListState({ status: 'error', data: null });
       });
     return () => {
       live = false;
     };
   }, [lang, name]);
+
+  const raw = listState.data;
 
   const items = useMemo(() => {
     const ids = plantIdsFromList(raw && raw.list);
@@ -83,9 +93,10 @@ export default function ListPage({ lang, t, headersById, labels, taxonomy, statu
     return rows;
   }, [raw, headersById, labels, lang, taxonomy]);
 
-  const loaded = raw !== undefined;
-  const missing = loaded && raw === null;
-  const hold = catalogHold(status, t);
+  const loaded = listState.status === 'ready';
+  const missing = listState.status === 'missing';
+  const failed = listState.status === 'error';
+  const hold = catalogHold(failed ? 'error' : status, t);
 
   useEffect(() => {
     if (missing) {

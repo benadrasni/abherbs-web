@@ -125,7 +125,7 @@ export function loadLanguageLists(lang) {
 
 export function loadLanguageList(lang, name) {
   if (!lang || !name) return Promise.resolve(null);
-  return getJson(`lists_custom/by%20language/${enc(lang)}/${enc(name)}`).catch(() => null);
+  return getJson(`lists_custom/by%20language/${enc(lang)}/${enc(name)}`);
 }
 
 export function loadPlant(name) {

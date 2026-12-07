@@ -175,3 +175,29 @@ test('trackFilterResult sends filter_result when only kind=conifer is set', asyn
     globalThis.localStorage = origLocalStorage;
   }
 });
+
+test('loadLanguageList rejects on fetch failure instead of treating it as a missing list', async () => {
+  const origFetch = globalThis.fetch;
+  const { mods, close } = await loadModules(['/src/api.js']);
+  try {
+    const { loadLanguageList } = mods['/src/api.js'];
+
+    globalThis.fetch = async () => ({ ok: false, status: 503 });
+    await assert.rejects(() => loadLanguageList('de', 'FailList'), /503/);
+
+    globalThis.fetch = async () => {
+      throw new TypeError('network down');
+    };
+    await assert.rejects(() => loadLanguageList('de', 'NetworkFail'), /network down/);
+
+    globalThis.fetch = async () => ({ ok: true, json: async () => null });
+    assert.equal(await loadLanguageList('de', 'MissingList'), null);
+
+    const payload = { list: { 1: 2025 } };
+    globalThis.fetch = async () => ({ ok: true, json: async () => payload });
+    assert.deepEqual(await loadLanguageList('de', 'RealList'), payload);
+  } finally {
+    await close();
+    globalThis.fetch = origFetch;
+  }
+});
