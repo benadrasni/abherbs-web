@@ -39,6 +39,7 @@ import {
   withLang,
   youtubeId,
 } from '../lib';
+import { isFernApg } from '../fernKind.mjs';
 
 const AKA_PREVIEW = 4;
 
@@ -125,6 +126,7 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
   }, [text, plant, t]);
 
   const ranks = useMemo(() => fullApgRanks(plant && plant.APGIV), [plant]);
+  const fern = isFernApg(plant && plant.APGIV);
   const family = plant ? rankValue(plant.APGIV, 'Familia') : '';
   const order = plant ? rankValue(plant.APGIV, 'Ordo') : '';
   const genus = plant ? rankValue(plant.APGIV, 'Genus') || genusOf(plant.name) : '';
@@ -241,7 +243,7 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
               <div className="v ltr">{formatHeight(plant.heightFrom, plant.heightTo, lang) || '—'}</div>
             </div>
             <div className="fact">
-              <div className="k">{t.flowering}</div>
+              <div className="k">{fern ? t.spore_months : t.flowering}</div>
               <div className="v">{formatFlowering(plant.floweringFrom, plant.floweringTo, lang) || '—'}</div>
             </div>
             <div className="fact">
@@ -265,7 +267,7 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
           {SECTIONS.map(([key, copyKey]) =>
             text[key] ? (
               <div className="sec" key={key}>
-                {key === 'flower' ? (
+                {key === 'flower' && !fern ? (
                   <button
                     type="button"
                     className="k sec-term"
@@ -276,7 +278,7 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
                   >
                     {t[copyKey]}
                   </button>
-                ) : key === 'inflorescence' ? (
+                ) : key === 'inflorescence' && !fern ? (
                   <button
                     type="button"
                     className="k sec-term"
@@ -288,7 +290,7 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
                     {t[copyKey]}
                   </button>
                 ) : (
-                  <div className="k">{t[copyKey]}</div>
+                  <div className="k">{fern && key === 'flower' ? t.sori : fern && key === 'inflorescence' ? t.fertile_frond : fern && key === 'fruit' ? t.spores : t[copyKey]}</div>
                 )}
                 <p>
                   <RichPlantText value={text[key]} />

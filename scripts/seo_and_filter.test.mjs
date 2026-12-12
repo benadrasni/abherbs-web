@@ -168,6 +168,15 @@ test('trackFilterResult sends filter_result when only kind=conifer is set', asyn
     assert.equal(fired.length, 1);
     assert.equal(fired[0][2].kind, 'conifer');
     assert.equal(fired[0][2].count, 25);
+
+    globalThis.window.dataLayer.length = 0;
+    trackFilterResult({ kind: 'fern', color: '', habitat: '', petal: '', leaf: '', cone: '', frond: '1', sorus: '', region: '', count: 3 });
+    const fernFired = globalThis.window.dataLayer.filter((e) => e[0] === 'event' && e[1] === 'filter_result');
+    assert.equal(fernFired.length, 1);
+    assert.equal(fernFired[0][2].kind, 'fern');
+    assert.equal(fernFired[0][2].frond, '1');
+    assert.equal(fernFired[0][2].count, 3);
+    assert.equal(fernFired[0][2].sorus, undefined);
   } finally {
     await close();
     globalThis.window = origWindow;

@@ -56,6 +56,8 @@ test('unknown filter codes are ignored', () => {
     region: '11',
     leaf: '',
     cone: '',
+    frond: '',
+    sorus: '',
   });
   assert.equal(selectionActive(selection), true);
   assert.equal(selectionActive(parseSelection({})), false);
@@ -72,6 +74,8 @@ test('the query round-trips only the chosen slots', () => {
     region: '',
     leaf: '',
     cone: '',
+    frond: '',
+    sorus: '',
   });
   assert.equal(selectionQuery(selection).has('kind'), false);
 });
@@ -99,6 +103,42 @@ test('a conifer stays out of the flower key and in the conifer key', () => {
   assert.equal(query.get('leaf'), '2');
   assert.equal(query.get('color'), null);
   assert.equal(query.get('petal'), null);
+});
+
+test('a fern stays out of the flower key and the conifer key', () => {
+  const male = {
+    name: 'Dryopteris filix-mas',
+    filterHabitat: [4],
+    filterDistribution: [11],
+    filterFrond: [1],
+    filterSorus: [1],
+  };
+  const withMale = [...plants, male];
+  assert.equal(plantMatches(male, parseSelection({})), false);
+  assert.equal(plantMatches(male, parseSelection({ kind: 'conifer' })), false);
+  assert.equal(plantMatches(male, parseSelection({ kind: 'fern' })), true);
+  assert.equal(plantMatches(male, parseSelection({ kind: 'fern', frond: '1', sorus: '1' })), true);
+  assert.equal(plantMatches(male, parseSelection({ kind: 'fern', frond: '5' })), false);
+  assert.equal(plantMatches(maple, parseSelection({ kind: 'fern' })), false);
+  assert.equal(optionCounts(withMale, parseSelection({}), 'color')['5'], 1);
+  const ferns = parseSelection({ kind: 'fern' });
+  assert.equal(optionCounts(withMale, ferns, 'frond')['1'], 1);
+  assert.equal(optionCounts(withMale, ferns, 'sorus')['1'], 1);
+  assert.equal(optionCounts(withMale, ferns, 'frond')['5'], 0);
+  const query = selectionQuery(parseSelection({ kind: 'fern', frond: '1', habitat: '4' }));
+  assert.equal(query.get('kind'), 'fern');
+  assert.equal(query.get('frond'), '1');
+  assert.equal(query.get('color'), null);
+  assert.equal(query.get('leaf'), null);
+  const both = {
+    name: 'Mixed codes',
+    filterLeaf: [2],
+    filterFrond: [1],
+    filterColor: [5],
+  };
+  assert.equal(plantMatches(both, parseSelection({})), false);
+  assert.equal(plantMatches(both, parseSelection({ kind: 'conifer' })), false);
+  assert.equal(plantMatches(both, parseSelection({ kind: 'fern' })), true);
 });
 
 test('option counts follow the other selected slots', () => {

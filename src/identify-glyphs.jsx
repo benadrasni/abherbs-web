@@ -169,4 +169,58 @@ function ConeGlyph({ id }) {
   );
 }
 
-export { ConeGlyph, HabitatGlyph, LeafGlyph, PetalGlyph };
+function FrondGlyph({ id }) {
+  return (
+    <svg className="frond-glyph" viewBox="0 0 46 46" aria-hidden="true">
+      {id === '1' ? (
+        <path d="M23 42V8 M23 16 10 10 M23 16 36 10 M23 24 10 18 M23 24 36 18 M23 32 10 26 M23 32 36 26" {...stroke} />
+      ) : null}
+      {id === '2' ? (
+        <path d="M23 40V28 Q8 24 14 8 Q20 4 23 14 Q26 4 32 8 Q38 24 23 28" {...stroke} />
+      ) : null}
+      {id === '3' ? (
+        <path d="M23 42V6 M16 14h14 M16 24h14 M16 34h14 M23 6 14 12 M23 6 32 12" {...stroke} />
+      ) : null}
+      {id === '4' ? (
+        <path d="M8 32 38 14 M13 28 9 22 M13 28 16 33 M19 24.4 15 18.4 M19 24.4 22 29.4 M25 20.8 21 14.8 M25 20.8 28 25.8 M31 17.2 27 11.2 M31 17.2 34 22.2" {...stroke} />
+      ) : null}
+      {id === '5' ? (
+        <path d="M23 40V28 M23 28 12 6 M23 28V4 M23 28 34 6" {...stroke} />
+      ) : null}
+    </svg>
+  );
+}
+
+function SorusGlyph({ id }) {
+  return (
+    <svg className="sorus-glyph" viewBox="0 0 46 46" aria-hidden="true">
+      {id === '1' ? (
+        <>
+          <path d="M23 40 Q8 28 16 10 Q23 4 30 10 Q38 28 23 40" {...stroke} />
+          <circle cx="18" cy="22" r="1.6" {...dot} />
+          <circle cx="28" cy="22" r="1.6" {...dot} />
+          <circle cx="23" cy="30" r="1.6" {...dot} />
+        </>
+      ) : null}
+      {id === '2' ? (
+        <>
+          <path d="M23 40 Q10 30 14 12 Q23 6 32 12 Q36 30 23 40" {...stroke} />
+          <path d="M16 16 Q12 24 18 32 M30 16 Q34 24 28 32" {...stroke} />
+        </>
+      ) : null}
+      {id === '3' ? (
+        <>
+          <path d="M16 40V18 M16 28 8 20 M16 28 24 20 M32 40V8" {...stroke} />
+          <circle cx="32" cy="10" r="2.2" {...stroke} />
+          <circle cx="32" cy="16" r="2.2" {...stroke} />
+          <circle cx="32" cy="22" r="2.2" {...stroke} />
+        </>
+      ) : null}
+      {id === '4' ? (
+        <path d="M23 42V18 M23 6 30 18H16Z M18 12h10" {...stroke} />
+      ) : null}
+    </svg>
+  );
+}
+
+export { ConeGlyph, FrondGlyph, HabitatGlyph, LeafGlyph, PetalGlyph, SorusGlyph };

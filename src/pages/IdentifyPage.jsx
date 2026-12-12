@@ -5,15 +5,17 @@ import { trackFilterResult, trackPlant } from '../analytics';
 import Footer from '../components/Footer';
 import PlateGrid from '../components/PlateGrid';
 import StoreLinks from '../components/StoreLinks';
-import { ConeGlyph, HabitatGlyph, LeafGlyph, PetalGlyph } from '../identify-glyphs.jsx';
+import { ConeGlyph, FrondGlyph, HabitatGlyph, LeafGlyph, PetalGlyph, SorusGlyph } from '../identify-glyphs.jsx';
 import {
   COLORS,
   CONES,
   FEATURED_REGIONS,
+  FRONDS,
   HABITATS,
   LEAVES,
   PETALS,
   REGION_GROUPS,
+  SORI,
   attachFilters,
   labelKeyFor,
   optionCounts,
@@ -116,11 +118,14 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
   }, [plants, selection, lang]);
 
   const conifer = selection.kind === 'conifer';
+  const fern = selection.kind === 'fern';
   const colorCounts = useMemo(() => optionCounts(plants, selection, 'color'), [plants, selection]);
   const habitatCounts = useMemo(() => optionCounts(plants, selection, 'habitat'), [plants, selection]);
   const petalCounts = useMemo(() => optionCounts(plants, selection, 'petal'), [plants, selection]);
   const leafCounts = useMemo(() => optionCounts(plants, selection, 'leaf'), [plants, selection]);
   const coneCounts = useMemo(() => optionCounts(plants, selection, 'cone'), [plants, selection]);
+  const frondCounts = useMemo(() => optionCounts(plants, selection, 'frond'), [plants, selection]);
+  const sorusCounts = useMemo(() => optionCounts(plants, selection, 'sorus'), [plants, selection]);
   const regionCounts = useMemo(() => optionCounts(plants, selection, 'region'), [plants, selection]);
   const anyRegionCount = useMemo(() => {
     const open = { ...selection, region: '' };
@@ -140,6 +145,8 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
       petal: selection.petal,
       leaf: selection.leaf,
       cone: selection.cone,
+      frond: selection.frond,
+      sorus: selection.sorus,
       region: selection.region,
       count: matches.length,
     });
@@ -151,6 +158,8 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
     selection.petal,
     selection.leaf,
     selection.cone,
+    selection.frond,
+    selection.sorus,
     selection.region,
     matches.length,
   ]);
@@ -203,6 +212,8 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
       petal: '',
       leaf: '',
       cone: '',
+      frond: '',
+      sorus: '',
     });
   }
 
@@ -253,7 +264,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
     return selection.region === id || (regionCounts[id] || 0) > 0;
   }
 
-  const chips = (conifer ? ['leaf', 'habitat', 'cone'] : ['color', 'habitat', 'petal'])
+  const chips = (fern ? ['frond', 'habitat', 'sorus'] : conifer ? ['leaf', 'habitat', 'cone'] : ['color', 'habitat', 'petal'])
     .filter((axis) => selection[axis])
     .map((axis) => ({
       axis,
@@ -293,7 +304,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
         <div>
           <h1 className="common">{t.identify}</h1>
         </div>
-        <p className="lede">{conifer ? t.identify_lede_conifer : t.identify_lede}</p>
+        <p className="lede">{fern ? t.identify_lede_fern : conifer ? t.identify_lede_conifer : t.identify_lede}</p>
       </div>
 
       {hold ? (
@@ -304,8 +315,8 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
             <div className="kind-switch" role="group" aria-label={t.identify}>
               <button
                 type="button"
-                className={conifer ? 'kind-btn' : 'kind-btn on'}
-                aria-pressed={!conifer}
+                className={!conifer && !fern ? 'kind-btn on' : 'kind-btn'}
+                aria-pressed={!conifer && !fern}
                 onClick={() => setKind('')}
               >
                 {t.guide_kind_flowers}
@@ -318,8 +329,42 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
               >
                 {t.guide_kind_conifers}
               </button>
+              <button
+                type="button"
+                className={fern ? 'kind-btn on' : 'kind-btn'}
+                aria-pressed={fern}
+                onClick={() => setKind('fern')}
+              >
+                {t.guide_kind_ferns}
+              </button>
             </div>
-            {conifer ? (
+            {fern ? (
+            <fieldset>
+              <legend>{t.guide_frond_question}</legend>
+              <p className="key-note">{t.guide_frond_hint}</p>
+              <div className="swatches" role="group">
+                {FRONDS.map((frond) => {
+                  const count = frondCounts[frond.id] || 0;
+                  const on = selection.frond === frond.id;
+                  return (
+                    <button
+                      key={frond.id}
+                      type="button"
+                      className={on ? 'swatch-btn on' : 'swatch-btn'}
+                      aria-pressed={on}
+                      disabled={count === 0 && !on}
+                      onClick={() => toggle('frond', frond.id)}
+                    >
+                      <FrondGlyph id={frond.id} />
+                      <span className="lbl">{sentenceStart(t[frond.labelKey], lang)}</span>
+                      <span className="ex">{t[frond.examplesKey]}</span>
+                      <span className="num">{count.toLocaleString(lang || 'en')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            ) : conifer ? (
             <fieldset>
               <legend>{t.guide_leaf_question}</legend>
               <p className="key-note">{t.guide_leaf_hint}</p>
@@ -406,7 +451,35 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
               </div>
             </fieldset>
 
-            {conifer ? (
+            {fern ? (
+            <fieldset>
+              <legend>{t.guide_sorus_question}</legend>
+              <p className="key-note">{t.guide_sorus_hint}</p>
+              <div className="cone-grid">
+                {SORI.map((sorus) => {
+                  const count = sorusCounts[sorus.id] || 0;
+                  const on = selection.sorus === sorus.id;
+                  return (
+                    <button
+                      key={sorus.id}
+                      type="button"
+                      className={on ? 'cone-tile on' : 'cone-tile'}
+                      aria-pressed={on}
+                      disabled={count === 0 && !on}
+                      onClick={() => toggle('sorus', sorus.id)}
+                    >
+                      <SorusGlyph id={sorus.id} />
+                      <span className="cone-copy">
+                        <span className="lbl">{sentenceStart(t[sorus.labelKey], lang)}</span>
+                        <span className="ex">{t[sorus.examplesKey]}</span>
+                      </span>
+                      <span className="num">{count.toLocaleString(lang || 'en')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            ) : conifer ? (
             <fieldset>
               <legend>{t.guide_cone_question}</legend>
               <p className="key-note">{t.guide_cone_hint}</p>
@@ -468,7 +541,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
           <section className="identify-results" id="identify-results" aria-labelledby="identify-count">
             <div className="identify-results-h">
               <p id="identify-count" aria-live="polite">
-                {(conifer ? t.conifers_count : t.plants_count)(matches.length)}
+                {(fern ? t.ferns_count : conifer ? t.conifers_count : t.plants_count)(matches.length)}
               </p>
               <div className="identify-results-row">
                 <button
@@ -491,7 +564,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
                         <span aria-hidden="true"> ×</span>
                       </button>
                     ))}
-                    <button type="button" className="any-btn" onClick={() => write({ color: '', habitat: '', petal: '', region: '', leaf: '', cone: '' })}>
+                    <button type="button" className="any-btn" onClick={() => write({ color: '', habitat: '', petal: '', region: '', leaf: '', cone: '', frond: '', sorus: '' })}>
                       {t.identify_start_over}
                     </button>
                   </div>
@@ -562,7 +635,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
                 onOpen={(item) => trackPlant(item.name, 'key')}
               />
             ) : (
-              <p className="center-msg">{conifer ? t.snack_no_conifers : t.snack_no_flowers}</p>
+              <p className="center-msg">{fern ? t.snack_no_ferns : conifer ? t.snack_no_conifers : t.snack_no_flowers}</p>
             )}
           </section>
         </div>
@@ -570,7 +643,7 @@ export default function IdentifyPage({ lang, t, headers, labels, taxonomy, statu
 
       {!hold ? (
         <a className="identify-dock" href="#identify-results">
-          {(conifer ? t.conifers_count : t.plants_count)(matches.length)}
+          {(fern ? t.ferns_count : conifer ? t.conifers_count : t.plants_count)(matches.length)}
         </a>
       ) : null}
 

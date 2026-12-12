@@ -67,6 +67,9 @@ ARB_SEED = {
     "habitat": "plant_habitat",
     "toxicity": "plant_toxicity",
     "inflorescence": "plant_inflorescence",
+    "sori": "plant_sori",
+    "fertile_frond": "plant_fertile_frond",
+    "spores": "plant_spores",
     "herbalism": "plant_herbalism",
     "herbalism_disclaimer": "plant_herbalism_disclaimer",
     "sources": "plant_sources",
@@ -189,6 +192,30 @@ for key in (
     "guide_petal_hint",
     "guide_kind_flowers",
     "guide_kind_conifers",
+    "guide_kind_ferns",
+    "guide_frond_question",
+    "guide_frond_hint",
+    "guide_frond_divided",
+    "guide_frond_divided_ex",
+    "guide_frond_simple",
+    "guide_frond_simple_ex",
+    "guide_frond_jointed",
+    "guide_frond_jointed_ex",
+    "guide_frond_scale",
+    "guide_frond_scale_ex",
+    "guide_frond_quill",
+    "guide_frond_quill_ex",
+    "guide_sorus_question",
+    "guide_sorus_hint",
+    "guide_sorus_dots",
+    "guide_sorus_dots_ex",
+    "guide_sorus_edge",
+    "guide_sorus_edge_ex",
+    "guide_sorus_separate",
+    "guide_sorus_separate_ex",
+    "guide_sorus_cone",
+    "guide_sorus_cone_ex",
+    "snack_no_ferns",
     "guide_leaf_question",
     "guide_leaf_hint",
     "guide_leaf_bundle",
@@ -241,17 +268,43 @@ for key in (
 # New encyclopedia chrome. Each value is {lang: text}. Missing langs fall back to en.
 # An explicit NEW string overrides the ARB seed for that language.
 NEW = {
+    # Header, footer, and the About document title. Keep this as the only
+    # "about" key: a later one in this dict replaces it.
     "about": {
         "en": "About",
-        "sk": "O projekte",
+        "ar": "حول",
+        "bg": "За проекта",
+        "cs": "O projektu",
         "da": "Om",
-        "sv": "Om",
-        "no": "Om",
-        "fi": "Tietoja",
-        "hu": "Az alkalmazásról",
+        "de": "Über",
+        "es": "Acerca de",
         "et": "Teave",
-        "lv": "Par",
-        "lt": "Apie",
+        "fa": "درباره",
+        "fr": "À propos",
+        "hi": "परिचय",
+        "he": "אודות",
+        "hr": "O projektu",
+        "it": "Informazioni",
+        "ko": "소개",
+        "lv": "Par projektu",
+        "lt": "Apie projektą",
+        "hu": "A projektről",
+        "nl": "Over",
+        "ja": "このサイトについて",
+        "no": "Om",
+        "pl": "O projekcie",
+        "pt": "Sobre",
+        "ro": "Despre",
+        "ru": "О проекте",
+        "sk": "O projekte",
+        "sl": "O projektu",
+        "sr": "О пројекту",
+        "sv": "Om",
+        "fi": "Tietoja",
+        "uk": "Про проєкт",
+        "zh": "關於",
+        "id": "Tentang",
+        "tr": "Hakkında",
     },
     "plants": {
         "en": "Plants", "sk": "Rastliny", "cs": "Rostliny", "sl": "Rastline", "hr": "Biljke",
@@ -1602,7 +1655,6 @@ NEW = {
         "id": "Bunga apa itu?",
         "tr": "Bu çiçek nedir?",
     },
-    "about": {"en": "About", "sk": "O projekte", "hi": "परिचय", "ko": "소개", "zh": "關於"},
     "flower": {"en": "Flower"},
     "fruit": {"en": "Fruit"},
     "leaf": {"en": "Leaf"},
@@ -3261,6 +3313,31 @@ def apply_privacy_strings():
             NEW.setdefault(key, {})[lang] = text
 
 
+def apply_fern_strings():
+    """Fern-key copy that is not an ARB seed: the lede, the count, and spore months."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fern_locales.json")
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    required = set(WEB_TO_ARB)
+    for key, by_lang in data.items():
+        if not isinstance(by_lang, dict):
+            raise SystemExit("fern strings for " + key + " are not an object")
+        missing = required.difference(by_lang)
+        if key.startswith("ferns_count_") and key not in (
+            "ferns_count_one",
+            "ferns_count_other",
+        ):
+            missing = set()
+        if missing:
+            raise SystemExit("fern locales missing " + key + ": " + ", ".join(sorted(missing)))
+        for lang, text in by_lang.items():
+            if lang not in required:
+                raise SystemExit("fern lang not in catalog: " + lang + " on " + key)
+            if not isinstance(text, str) or not text.strip():
+                raise SystemExit("fern empty " + lang + "." + key)
+        NEW.setdefault(key, {}).update(by_lang)
+
+
 def apply_conifer_strings():
     """Conifer-key copy that is not an ARB seed: the lede and the count."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "conifer_locales.json")
@@ -3333,6 +3410,7 @@ def main():
     apply_privacy_strings()
     apply_guide_pair()
     apply_conifer_strings()
+    apply_fern_strings()
     langs = ["en"] + [c for c in WEB_TO_ARB if c != "en"]
     catalogs = {lang: {} for lang in langs}
     if not os.path.isdir(ARB_DIR):
@@ -3368,6 +3446,10 @@ def main():
         "conifers_count_few",
         "conifers_count_many",
         "conifers_count_zero",
+        "ferns_count_two",
+        "ferns_count_few",
+        "ferns_count_many",
+        "ferns_count_zero",
     }
 
     for key, by_lang in NEW.items():

@@ -233,17 +233,19 @@ function sendFilter(payload) {
   window.gtag('event', 'filter_result', payload.params);
 }
 
-/** Same event as the field-guide key. Empty color, petal, leaf, cone, and kind are omitted; empty habitat and region are "any". */
-export function trackFilterResult({ kind, color, habitat, petal, leaf, cone, region, count }) {
-  const kindValue = kind === 'conifer' ? 'conifer' : '';
+/** Same event as the field-guide key. Empty color, petal, leaf, cone, frond, sorus, and kind are omitted; empty habitat and region are "any". */
+export function trackFilterResult({ kind, color, habitat, petal, leaf, cone, frond, sorus, region, count }) {
+  const kindValue = kind === 'conifer' || kind === 'fern' ? kind : '';
   const colorValue = String(color || '').trim().slice(0, 40);
   const habitatValue = (String(habitat || '').trim() || 'any').slice(0, 40);
   const petalValue = String(petal || '').trim().slice(0, 40);
   const leafValue = String(leaf || '').trim().slice(0, 40);
   const coneValue = String(cone || '').trim().slice(0, 40);
+  const frondValue = String(frond || '').trim().slice(0, 40);
+  const sorusValue = String(sorus || '').trim().slice(0, 40);
   const regionValue = (String(region || '').trim() || 'any').slice(0, 40);
   const active = Boolean(
-    kindValue || colorValue || petalValue || leafValue || coneValue || habitatValue !== 'any' || regionValue !== 'any'
+    kindValue || colorValue || petalValue || leafValue || coneValue || frondValue || sorusValue || habitatValue !== 'any' || regionValue !== 'any'
   );
   if (!active) {
     queuedFilter = null;
@@ -262,8 +264,10 @@ export function trackFilterResult({ kind, color, habitat, petal, leaf, cone, reg
   if (petalValue) params.petal = petalValue;
   if (leafValue) params.leaf = leafValue;
   if (coneValue) params.cone = coneValue;
+  if (frondValue) params.frond = frondValue;
+  if (sorusValue) params.sorus = sorusValue;
   queuedFilter = {
-    key: [kindValue, colorValue, habitatValue, petalValue, leafValue, coneValue, regionValue, resultCount].join('\n'),
+    key: [kindValue, colorValue, habitatValue, petalValue, leafValue, coneValue, frondValue, sorusValue, regionValue, resultCount].join('\n'),
     params,
   };
   if (mode === 'on') sendFilter(queuedFilter);

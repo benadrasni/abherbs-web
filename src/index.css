@@ -835,15 +835,16 @@ a.lang-chip:hover, a.lang-chip.on { border-color: var(--ink); }
   border: 0;
   background: transparent;
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 8px 6px;
   font: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.15;
   color: inherit;
   cursor: pointer;
 }
 .kind-btn.on { background: var(--moss); color: #fffdf8; }
-.leaf-glyph { width: 36px; height: 36px; color: var(--moss); display: block; }
+.leaf-glyph, .frond-glyph { width: 36px; height: 36px; color: var(--moss); display: block; }
 .swatch-btn .ex { font-size: 11px; line-height: 1.15; text-align: center; color: var(--ink-3); }
 .cone-grid { display: flex; flex-direction: column; gap: 8px; }
 .cone-tile {
@@ -862,7 +863,7 @@ a.lang-chip:hover, a.lang-chip.on { border-color: var(--ink); }
   cursor: pointer;
 }
 .cone-tile.on { border-color: var(--moss); box-shadow: 0 0 0 1px var(--moss); }
-.cone-glyph { width: 40px; height: 40px; color: var(--moss); flex: none; }
+.cone-glyph, .sorus-glyph { width: 40px; height: 40px; color: var(--moss); flex: none; }
 .cone-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .cone-copy .lbl { font-weight: 600; font-size: 15px; line-height: 1.2; }
 .cone-copy .ex { color: var(--ink-3); font-size: 12px; line-height: 1.3; }

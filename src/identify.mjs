@@ -40,6 +40,21 @@ export const CONES = [
   { id: '3', labelKey: 'guide_cone_berry', examplesKey: 'guide_cone_berry_ex' },
 ];
 
+export const FRONDS = [
+  { id: '1', labelKey: 'guide_frond_divided', examplesKey: 'guide_frond_divided_ex' },
+  { id: '2', labelKey: 'guide_frond_simple', examplesKey: 'guide_frond_simple_ex' },
+  { id: '3', labelKey: 'guide_frond_jointed', examplesKey: 'guide_frond_jointed_ex' },
+  { id: '4', labelKey: 'guide_frond_scale', examplesKey: 'guide_frond_scale_ex' },
+  { id: '5', labelKey: 'guide_frond_quill', examplesKey: 'guide_frond_quill_ex' },
+];
+
+export const SORI = [
+  { id: '1', labelKey: 'guide_sorus_dots', examplesKey: 'guide_sorus_dots_ex' },
+  { id: '2', labelKey: 'guide_sorus_edge', examplesKey: 'guide_sorus_edge_ex' },
+  { id: '3', labelKey: 'guide_sorus_separate', examplesKey: 'guide_sorus_separate_ex' },
+  { id: '4', labelKey: 'guide_sorus_cone', examplesKey: 'guide_sorus_cone_ex' },
+];
+
 export const REGION_GROUPS = [
   {
     labelKey: 'europe',
@@ -145,6 +160,7 @@ export const FEATURED_REGIONS = ['10', '11', '12', '13', '14', '75', '77', '78']
 
 const FLOWER_AXES = ['color', 'habitat', 'petal', 'region'];
 const CONIFER_AXES = ['leaf', 'habitat', 'cone', 'region'];
+const FERN_AXES = ['frond', 'habitat', 'sorus', 'region'];
 
 const FIELDS = {
   color: 'filterColor',
@@ -153,10 +169,14 @@ const FIELDS = {
   region: 'filterDistribution',
   leaf: 'filterLeaf',
   cone: 'filterCone',
+  frond: 'filterFrond',
+  sorus: 'filterSorus',
 };
 
 function axesFor(selection) {
-  return selection && selection.kind === 'conifer' ? CONIFER_AXES : FLOWER_AXES;
+  if (selection && selection.kind === 'fern') return FERN_AXES;
+  if (selection && selection.kind === 'conifer') return CONIFER_AXES;
+  return FLOWER_AXES;
 }
 
 function allowedSet(rows, idOf) {
@@ -169,6 +189,8 @@ const ALLOWED = {
   petal: allowedSet(PETALS, (row) => row.id),
   leaf: allowedSet(LEAVES, (row) => row.id),
   cone: allowedSet(CONES, (row) => row.id),
+  frond: allowedSet(FRONDS, (row) => row.id),
+  sorus: allowedSet(SORI, (row) => row.id),
   region: allowedSet(
     REGION_GROUPS.flatMap((group) => group.regions),
     (row) => row[0]
@@ -190,6 +212,12 @@ LEAVES.forEach((row) => {
 });
 CONES.forEach((row) => {
   LABEL_KEYS['cone:' + row.id] = row.labelKey;
+});
+FRONDS.forEach((row) => {
+  LABEL_KEYS['frond:' + row.id] = row.labelKey;
+});
+SORI.forEach((row) => {
+  LABEL_KEYS['sorus:' + row.id] = row.labelKey;
 });
 REGION_GROUPS.forEach((group) => {
   group.regions.forEach(([id, labelKey]) => {
@@ -220,23 +248,35 @@ function readParam(params, key) {
 }
 
 function emptySelection(kind) {
+  const named = kind === 'conifer' || kind === 'fern' ? kind : '';
   return {
-    kind: kind === 'conifer' ? 'conifer' : '',
+    kind: named,
     color: '',
     habitat: '',
     petal: '',
     region: '',
     leaf: '',
     cone: '',
+    frond: '',
+    sorus: '',
   };
 }
 
+export function isFernPlant(plant) {
+  return filterCodes(plant && plant.filterFrond).length > 0;
+}
+
 export function isConiferPlant(plant) {
-  return filterCodes(plant && plant.filterLeaf).length > 0;
+  return filterCodes(plant && plant.filterLeaf).length > 0 && !isFernPlant(plant);
+}
+
+function readKind(params) {
+  const kind = readParam(params, 'kind');
+  return kind === 'conifer' || kind === 'fern' ? kind : '';
 }
 
 export function parseSelection(params) {
-  const kind = readParam(params, 'kind') === 'conifer' ? 'conifer' : '';
+  const kind = readKind(params);
   const selection = emptySelection(kind);
   axesFor(selection).forEach((axis) => {
     const value = readParam(params, axis);
@@ -247,7 +287,9 @@ export function parseSelection(params) {
 
 export function selectionQuery(selection) {
   const params = new URLSearchParams();
-  if (selection && selection.kind === 'conifer') params.set('kind', 'conifer');
+  if (selection && (selection.kind === 'conifer' || selection.kind === 'fern')) {
+    params.set('kind', selection.kind);
+  }
   axesFor(selection).forEach((axis) => {
     if (selection && selection[axis]) params.set(axis, selection[axis]);
   });
@@ -258,10 +300,16 @@ export function selectionActive(selection) {
   return axesFor(selection).some((axis) => selection && selection[axis]);
 }
 
+function kindOf(plant) {
+  if (isFernPlant(plant)) return 'fern';
+  if (isConiferPlant(plant)) return 'conifer';
+  return '';
+}
+
 export function plantMatches(plant, selection) {
   if (!plant) return false;
-  const wantConifer = selection && selection.kind === 'conifer';
-  if (isConiferPlant(plant) !== !!wantConifer) return false;
+  const want = selection && (selection.kind === 'fern' || selection.kind === 'conifer') ? selection.kind : '';
+  if (kindOf(plant) !== want) return false;
   return axesFor(selection).every((axis) => {
     const chosen = selection && selection[axis];
     if (!chosen) return true;
@@ -270,8 +318,8 @@ export function plantMatches(plant, selection) {
 }
 
 function matchesOtherAxes(plant, selection, axis) {
-  const wantConifer = selection && selection.kind === 'conifer';
-  if (isConiferPlant(plant) !== !!wantConifer) return false;
+  const want = selection && (selection.kind === 'fern' || selection.kind === 'conifer') ? selection.kind : '';
+  if (kindOf(plant) !== want) return false;
   return axesFor(selection).every((other) => {
     if (other === axis) return true;
     const chosen = selection && selection[other];
@@ -330,6 +378,8 @@ export function attachFilters(headers, raw) {
       filterDistribution: row.filterDistribution,
       filterLeaf: row.filterLeaf,
       filterCone: row.filterCone,
+      filterFrond: row.filterFrond,
+      filterSorus: row.filterSorus,
     };
   });
 }
