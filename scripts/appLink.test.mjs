@@ -7,10 +7,18 @@ import { appleSmartBanner } from '../src/appLink.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('the Smart App Banner names a species and nothing else', () => {
+test('the Smart App Banner names a species or genus and nothing else', () => {
   assert.equal(appleSmartBanner('https://whatsthatflower.com/'), 'app-id=1449982118');
   assert.equal(
     appleSmartBanner('https://whatsthatflower.com/family/Rosaceae/'),
+    'app-id=1449982118',
+  );
+  assert.equal(
+    appleSmartBanner('https://whatsthatflower.com/genera/'),
+    'app-id=1449982118',
+  );
+  assert.equal(
+    appleSmartBanner('https://whatsthatflower.com/genus/'),
     'app-id=1449982118',
   );
   assert.equal(
@@ -21,9 +29,17 @@ test('the Smart App Banner names a species and nothing else', () => {
     appleSmartBanner('https://whatsthatflower.com/de/plant/Bellis%20perennis/'),
     'app-id=1449982118, app-argument=https://whatsthatflower.com/de/plant/Bellis%20perennis/',
   );
+  assert.equal(
+    appleSmartBanner('https://whatsthatflower.com/genus/Bellis/'),
+    'app-id=1449982118, app-argument=https://whatsthatflower.com/genus/Bellis/',
+  );
+  assert.equal(
+    appleSmartBanner('https://whatsthatflower.com/de/genus/Bellis/'),
+    'app-id=1449982118, app-argument=https://whatsthatflower.com/de/genus/Bellis/',
+  );
 });
 
-test('association files claim only this app and species pages', () => {
+test('association files claim only this app and species and genus pages', () => {
   const assetlinks = JSON.parse(
     fs.readFileSync(path.join(root, 'public/.well-known/assetlinks.json'), 'utf8'),
   );
@@ -40,7 +56,12 @@ test('association files claim only this app and species pages', () => {
   assert.equal(detail.appID, '7UC4T3C62B.sk.ab.herbs');
   assert.ok(detail.paths.includes('/plant/*'));
   assert.ok(detail.paths.includes('/*/plant/*'));
+  assert.ok(detail.paths.includes('NOT /genus/'));
+  assert.ok(detail.paths.includes('NOT /*/genus/'));
+  assert.ok(detail.paths.includes('/genus/*'));
+  assert.ok(detail.paths.includes('/*/genus/*'));
   assert.equal(detail.paths.includes('/*'), false);
+  assert.equal(detail.paths.some((item) => item.includes('family')), false);
   const open = detail.components.filter((item) => !item.exclude).map((item) => item['/']);
-  assert.deepEqual(open, ['/plant/*', '/*/plant/*']);
+  assert.deepEqual(open, ['/plant/*', '/*/plant/*', '/genus/*', '/*/genus/*']);
 });
