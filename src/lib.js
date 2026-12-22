@@ -2,7 +2,6 @@ import { illustrationFromHeaderUrl } from './api';
 
 export {
   MUSHROOM_APP_STORE_URL,
-  MUSHROOM_ORIGIN,
   MUSHROOM_PLAY_URL,
   mushroomIdentifyUrl,
   mushroomUrl,
