@@ -14,6 +14,7 @@
   "scripts": {
     "start": "vite",
     "build": "vite build && node scripts/generate_seo.js",
-    "seo": "node scripts/generate_seo.js"
+    "seo": "node scripts/generate_seo.js",
+    "test": "node --test scripts/*.test.mjs"
   }
 }

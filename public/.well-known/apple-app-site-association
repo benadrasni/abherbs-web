@@ -9,10 +9,14 @@
           "NOT /*/plant/",
           "NOT /genus/",
           "NOT /*/genus/",
+          "NOT /family/",
+          "NOT /*/family/",
           "/plant/*",
           "/*/plant/*",
           "/genus/*",
-          "/*/genus/*"
+          "/*/genus/*",
+          "/family/*",
+          "/*/family/*"
         ],
         "components": [
           {
@@ -64,6 +68,31 @@
           {
             "/": "/*/genus/*",
             "comment": "Genus page with a language prefix"
+          },
+          {
+            "/": "/family/",
+            "exclude": true,
+            "comment": "Family index"
+          },
+          {
+            "/": "/family",
+            "exclude": true
+          },
+          {
+            "/": "/*/family/",
+            "exclude": true
+          },
+          {
+            "/": "/*/family",
+            "exclude": true
+          },
+          {
+            "/": "/family/*",
+            "comment": "English family page"
+          },
+          {
+            "/": "/*/family/*",
+            "comment": "Family page with a language prefix"
           }
         ]
       }
