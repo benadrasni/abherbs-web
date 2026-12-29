@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { labelAt, taxonVernaculars } from '../api';
 import Footer from '../components/Footer';
 import PlateGrid from '../components/PlateGrid';
-import { catalogHold, decodeRouteParam, displayName, genusOf, withLang } from '../lib';
+import { catalogHold, decodeRouteParam, displayName, genusOf, treePath, withLang } from '../lib';
 
 function withLabel(header, labels) {
   return { ...header, label: labelAt(labels, header.id) || '' };
@@ -54,6 +54,8 @@ export default function FamilyPage({ lang, t, headers, labels, taxonomy, mode, s
             <Link to={withLang(mode === 'genus' ? '/genera' : '/families', lang)}>{t.flowering_plants}</Link>
             {' · '}
             {mode === 'genus' ? t.genus : t.family}
+            {' · '}
+            <Link to={treePath(key, lang)}>{t.tree_show}</Link>
           </div>
           <h1 className={!label && mode === 'genus' ? 'common latin' : 'common'}>
             {displayName(label, key)}

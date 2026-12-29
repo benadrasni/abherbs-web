@@ -28,7 +28,10 @@ async function loadModules(paths) {
 test('isKnownRoute distinguishes valid routes from unknown 404 paths', async () => {
   const { mods, close } = await loadModules(['/src/lib.js']);
   try {
-    const { isKnownRoute } = mods['/src/lib.js'];
+    const { isKnownRoute, treePath } = mods['/src/lib.js'];
+    assert.equal(treePath('', 'en'), '/tree/');
+    assert.equal(treePath('Asteraceae', 'en'), '/tree/#Asteraceae');
+    assert.equal(treePath('Asteraceae', 'de'), '/de/tree/#Asteraceae');
     const valid = [
       '/',
       '/de/',
@@ -39,6 +42,9 @@ test('isKnownRoute distinguishes valid routes from unknown 404 paths', async () 
       '/zh-hans/identify/',
       '/families/',
       '/genera/',
+      '/tree/',
+      '/de/tree/',
+      '/zh-hans/tree/',
       '/plant/Bellis%20perennis/',
       '/de/plant/Bellis%20perennis/',
       '/family/Asteraceae/',

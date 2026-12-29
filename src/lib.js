@@ -140,6 +140,7 @@ const STATIC_ROUTES = new Set([
   'privacy',
   'families',
   'genera',
+  'tree',
   'translate_flower',
   'translate_app',
 ]);
@@ -185,6 +186,12 @@ export function familyPath(family, lang) {
 
 export function genusPath(genus, lang) {
   return withLang(`/genus/${encodeURIComponent(genus)}`, lang);
+}
+
+export function treePath(name, lang) {
+  const base = withLang('/tree', lang);
+  if (!name) return base;
+  return `${base}#${encodeURIComponent(name)}`;
 }
 
 export function listPath(name, lang) {

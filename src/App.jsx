@@ -34,6 +34,7 @@ import IdentifyPage from './pages/IdentifyPage';
 import ListPage from './pages/ListPage';
 import PlantPage from './pages/PlantPage';
 import PrivacyPage from './pages/PrivacyPage';
+import TreePage from './pages/TreePage';
 
 function routeNeedsIndex(pathname) {
   const path = contentPath(pathname);
@@ -43,6 +44,7 @@ function routeNeedsIndex(pathname) {
     path === '/identify' ||
     path === '/families' ||
     path === '/genera' ||
+    path === '/tree' ||
     path.startsWith('/family/') ||
     path.startsWith('/genus/') ||
     path.startsWith('/list/')
@@ -477,6 +479,18 @@ export default function App() {
           path={p('/genera')}
           element={
             <GeneraPage
+              lang={lang}
+              t={t}
+              headers={headers}
+              taxonomy={taxonomy}
+              status={catalog.status}
+            />
+          }
+        />
+        <Route
+          path={p('/tree')}
+          element={
+            <TreePage
               lang={lang}
               t={t}
               headers={headers}

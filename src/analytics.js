@@ -13,6 +13,7 @@ const PAGE_TYPES = new Set([
   'privacy',
   'families',
   'genera',
+  'tree',
   'family',
   'genus',
   'list',
@@ -281,6 +282,22 @@ export function trackPlant(name, source) {
   const from = String(source || '').trim().slice(0, 24);
   window.gtag('event', 'select_content', {
     content_type: 'plant',
+    item_id: itemId,
+    ...(from ? { source: from } : {}),
+    transport_type: 'beacon',
+    send_to: GA_ID,
+  });
+}
+
+/** A taxon focused or opened from the taxonomy tree. */
+export function trackTreeSelect(name, rank, source) {
+  if (!ready()) return;
+  const itemId = String(name || '').trim().slice(0, 100);
+  if (!itemId) return;
+  const contentType = String(rank || 'taxon').trim().slice(0, 24);
+  const from = String(source || '').trim().slice(0, 24);
+  window.gtag('event', 'select_content', {
+    content_type: contentType,
     item_id: itemId,
     ...(from ? { source: from } : {}),
     transport_type: 'beacon',

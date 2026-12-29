@@ -450,6 +450,20 @@ async function main() {
     packByLang[pack.lang] = pack;
   });
 
+  const { buildTaxonomyTree, renderTreeOutline } = await import('../src/taxonomyTree.mjs');
+  const classification = buildTaxonomyTree(plants);
+  function outlineFor(lang) {
+    return renderTreeOutline(
+      classification,
+      (node) => {
+        if (node.rank === 'family') return pageUrl(lang, ['family', node.name]);
+        if (node.rank === 'genus') return pageUrl(lang, ['genus', node.name]);
+        return '';
+      },
+      escapeHtml
+    );
+  }
+
   const families = {};
   const genera = {};
   plants.forEach((header) => {
@@ -491,16 +505,19 @@ async function main() {
     const staticPages = [
       ['families', t(lang, 'families'), t(lang, 'seo_families')],
       ['genera', t(lang, 'genera'), t(lang, 'seo_genera')],
+      ['tree', t(lang, 'classification'), t(lang, 'seo_tree')],
       ['identify', t(lang, 'identify'), t(lang, 'seo_identify')],
       ['about', t(lang, 'about'), t(lang, 'seo_about')],
       ['privacy', t(lang, 'privacy'), t(lang, 'seo_privacy')],
     ];
     staticPages.forEach(([slug, heading, description]) => {
       const title = heading + ' — ' + app;
+      let noscript = '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) + '</p>';
+      if (slug === 'tree') noscript += outlineFor(lang);
       emit(lang, [slug], {
         title,
         description,
-        noscript: '<h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) + '</p>',
+        noscript,
       });
     });
 
