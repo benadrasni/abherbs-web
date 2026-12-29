@@ -1669,11 +1669,13 @@ html.ga-ask body { padding-bottom: var(--ga-banner-h, 120px); }
   text-decoration: none;
   cursor: pointer;
 }
-.tree-label.genus {
+.tree-label.genus,
+.tree-label.species {
   font-family: Fraunces, Georgia, serif;
   font-style: italic;
   font-weight: 420;
 }
+.tree-label.species { font-size: 12.5px; color: var(--ink-2); }
 .tree-label.family { font-weight: 600; }
 .tree-label.order,
 .tree-label.clade {
@@ -1720,6 +1722,25 @@ html.ga-ask body { padding-bottom: var(--ga-banner-h, 120px); }
   background: var(--cream);
   border: 1px solid var(--rule);
   box-shadow: 0 8px 24px rgba(26, 22, 18, 0.08);
+}
+.tree-card-plate {
+  display: block;
+  aspect-ratio: 2 / 3;
+  max-height: 210px;
+  margin: 0 auto 8px;
+  background: #f4efe4;
+  overflow: hidden;
+}
+.tree-card-plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tree-card-common {
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-top: 2px;
 }
 .tree-card-name {
   font-family: Fraunces, Georgia, serif;

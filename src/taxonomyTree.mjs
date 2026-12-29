@@ -42,7 +42,7 @@ function cladeOrder(node) {
 
 function sortTree(node) {
   node.children.forEach(sortTree);
-  if (node.rank === 'order' || node.rank === 'family') {
+  if (node.rank === 'order' || node.rank === 'family' || node.rank === 'genus') {
     node.children.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     return;
   }
@@ -52,7 +52,7 @@ function sortTree(node) {
 /**
  * Book-only tree. Root is Plantae. Clades and the order come from the
  * photo folder, which is the APG order, plus the spine in apgOrder.
- * Family and genus are the leaves' parents. Species stay off the tree.
+ * Family, genus, and species hang beneath each order.
  */
 export function buildTaxonomyTree(headers) {
   const root = {
@@ -67,7 +67,8 @@ export function buildTaxonomyTree(headers) {
     const order = orderOfHeader(header);
     const family = String((header && header.family) || '').trim();
     const genus = genusOfName(header && header.name);
-    if (!order || !family || !genus) return;
+    const species = String((header && header.name) || '').trim();
+    if (!order || !family || !genus || !species) return;
     let node = root;
     node.count += 1;
     ORDER_ANCESTORS[order].forEach((name) => {
@@ -80,6 +81,9 @@ export function buildTaxonomyTree(headers) {
     node.count += 1;
     node = ensureChild(node, 'genus', genus);
     node.count += 1;
+    node = ensureChild(node, 'species', species);
+    node.count += 1;
+    node.header = header;
   });
   sortTree(root);
   return root;
@@ -106,7 +110,7 @@ export function treeCounts(root) {
   return { species: root ? root.count : 0, families, genera };
 }
 
-const FIND_RANK = ['family', 'genus', 'order', 'clade', 'kingdom'];
+const FIND_RANK = ['family', 'genus', 'species', 'order', 'clade', 'kingdom'];
 
 export function findTreeNode(root, name) {
   const want = String(name || '').trim();
@@ -149,7 +153,7 @@ function scoreName(folded, needle) {
   return 99;
 }
 
-/** Families, genera, orders, and clades. `namesOf` returns vernaculars. */
+/** Families, genera, species, orders, and clades. `namesOf` returns vernaculars. */
 export function matchTreeNodes(nodes, query, namesOf) {
   const needle = foldSearch(query).trim();
   if (!needle) return [];
@@ -157,7 +161,7 @@ export function matchTreeNodes(nodes, query, namesOf) {
   (nodes || []).forEach((node) => {
     if (!node || node.rank === 'kingdom') return;
     let score = scoreName(foldSearch(node.name), needle);
-    const vernaculars = namesOf ? namesOf(node.name) : [];
+    const vernaculars = namesOf ? namesOf(node.name, node) : [];
     (vernaculars || []).forEach((name) => {
       score = Math.min(score, scoreName(foldSearch(name), needle));
     });

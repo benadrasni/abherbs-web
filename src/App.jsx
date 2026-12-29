@@ -56,6 +56,7 @@ function routeNeedsLabels(pathname) {
   return (
     path === '/' ||
     path === '/identify' ||
+    path === '/tree' ||
     path.startsWith('/family/') ||
     path.startsWith('/genus/') ||
     path.startsWith('/list/')
@@ -494,6 +495,7 @@ export default function App() {
               lang={lang}
               t={t}
               headers={headers}
+              labels={labels}
               taxonomy={taxonomy}
               status={catalog.status}
             />

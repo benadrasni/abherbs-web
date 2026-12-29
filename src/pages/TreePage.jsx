@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { trackSearch, trackTreeSelect } from '../analytics';
-import { taxonLabel, taxonVernaculars } from '../api';
-import { catalogHold, familyPath, genusPath, treePath } from '../lib';
+import { labelAt, taxonLabel, taxonVernaculars } from '../api';
+import PlateImage from '../components/PlateImage';
+import { catalogHold, familyPath, genusPath, headerPlateRel, plantPath, spokenName, treePath } from '../lib';
 import {
   ancestorChain,
   buildTaxonomyTree,
@@ -29,7 +30,39 @@ const RANK_CLASS = {
   order: 'order',
   family: 'family',
   genus: 'genus',
+  species: 'species',
 };
+
+const TREE_STATE_KEY = 'wtf-tree-view';
+
+function readTreeState() {
+  try {
+    const raw = sessionStorage.getItem(TREE_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      !parsed.cam ||
+      !Number.isFinite(parsed.cam.x) ||
+      !Number.isFinite(parsed.cam.y) ||
+      !(parsed.cam.k > 0)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch (err) {
+    return null;
+  }
+}
+
+function writeTreeState(state) {
+  if (!state) return;
+  try {
+    sessionStorage.setItem(TREE_STATE_KEY, JSON.stringify(state));
+  } catch (err) {
+    /* private mode or quota errors can be ignored */
+  }
+}
 
 function hashName(hash) {
   const raw = String(hash || '').replace(/^#/, '');
@@ -41,7 +74,7 @@ function hashName(hash) {
   }
 }
 
-export default function TreePage({ lang, t, headers, taxonomy, status }) {
+export default function TreePage({ lang, t, headers, labels: plantLabels, taxonomy, status }) {
   const location = useLocation();
   const navigate = useNavigate();
   const hold = catalogHold(status, t);
@@ -51,6 +84,8 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
   const canvasRef = useRef(null);
   const viewRef = useRef({ w: 0, h: 0 });
   const modeRef = useRef('fit');
+  const initializedRef = useRef(false);
+  const lastFocusRef = useRef(null);
   const dragRef = useRef(null);
   const pinchRef = useRef(null);
   const hoverTimerRef = useRef(null);
@@ -66,6 +101,7 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
   camRef.current = cam;
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+  const latestStateRef = useRef(null);
 
   const focus = hashName(location.hash);
 
@@ -86,16 +122,67 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
 
   useEffect(() => {
     if (!layout || view.w < 20 || view.h < 20) return;
-    if (modeRef.current === 'free') return;
-    const node = focus ? findTreeNode(layout.root, focus) : null;
-    if (node && node !== layout.root) {
-      setFramed(node);
-      setCam(frameCamera(node, view.w, view.h, layout));
-    } else {
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      lastFocusRef.current = focus;
+      const saved = readTreeState();
+      if (saved && saved.mode === 'free' && (!focus || saved.focus === focus)) {
+        const savedNode = saved.framedId ? layout.nodes.find((n) => n.id === saved.framedId) : null;
+        modeRef.current = 'free';
+        setFramed(savedNode || layout.root);
+        setCam(saved.cam);
+        return;
+      }
+      const node = focus ? findTreeNode(layout.root, focus) : null;
+      if (node && node !== layout.root) {
+        modeRef.current = 'free';
+        setFramed(node);
+        setCam(frameCamera(node, view.w, view.h, layout));
+      } else {
+        modeRef.current = 'fit';
+        setFramed(layout.root);
+        setCam(fitCamera(layout, view.w, view.h));
+      }
+      return;
+    }
+
+    if (focus !== lastFocusRef.current) {
+      lastFocusRef.current = focus;
+      const node = focus ? findTreeNode(layout.root, focus) : null;
+      if (node && node !== layout.root) {
+        modeRef.current = 'free';
+        setFramed(node);
+        setCam(frameCamera(node, view.w, view.h, layout));
+      } else {
+        modeRef.current = 'fit';
+        setFramed(layout.root);
+        setCam(fitCamera(layout, view.w, view.h));
+      }
+      return;
+    }
+
+    if (modeRef.current === 'fit') {
       setFramed(layout.root);
       setCam(fitCamera(layout, view.w, view.h));
     }
   }, [layout, view.w, view.h, focus]);
+
+  useEffect(() => {
+    if (!initializedRef.current || !layout) return undefined;
+    const snapshot = {
+      cam,
+      mode: modeRef.current,
+      framedId: framed ? framed.id : '',
+      focus,
+    };
+    latestStateRef.current = snapshot;
+    const timer = window.setTimeout(() => writeTreeState(snapshot), 150);
+    return () => window.clearTimeout(timer);
+  }, [cam, framed, focus, layout]);
+
+  useEffect(() => () => {
+    if (latestStateRef.current) writeTreeState(latestStateRef.current);
+  }, []);
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -157,8 +244,14 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
   const crumb = framed ? ancestorChain(framed) : [];
   const hits = useMemo(() => {
     if (!layout || !query.trim()) return [];
-    return matchTreeNodes(layout.nodes, query, (name) => taxonVernaculars(taxonomy, name));
-  }, [layout, query, taxonomy]);
+    return matchTreeNodes(layout.nodes, query, (name, node) => {
+      if (node && node.rank === 'species') {
+        const spoken = node.header ? spokenName(labelAt(plantLabels, node.header.id), name) : '';
+        return spoken ? [spoken] : [];
+      }
+      return taxonVernaculars(taxonomy, name);
+    });
+  }, [layout, query, plantLabels, taxonomy]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -217,6 +310,7 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
     setFramed(node);
     setCam(root ? fitCamera(layout, box.w, box.h) : frameCamera(node, box.w, box.h, layout));
     const want = root ? '' : node.name;
+    lastFocusRef.current = want;
     if (hashName(location.hash) !== want) navigate(treePath(want, lang), { replace: true });
   }
 
@@ -292,9 +386,12 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
   function fit() {
     if (!layout) return;
     modeRef.current = 'fit';
+    lastFocusRef.current = '';
     setFramed(layout.root);
     const box = viewRef.current;
-    setCam(fitCamera(layout, box.w, box.h));
+    const nextCam = fitCamera(layout, box.w, box.h);
+    setCam(nextCam);
+    writeTreeState({ cam: nextCam, mode: 'fit', framedId: layout.root.id, focus: '' });
     navigate(treePath('', lang), { replace: true });
   }
 
@@ -338,10 +435,12 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
 
   const kx = cam.kx ?? cam.k;
   const percent = Math.round(cam.k * 100);
-  const cardNode = hover && (hover.rank === 'family' || hover.rank === 'genus') ? hover : null;
+  const cardNode =
+    hover && (hover.rank === 'family' || hover.rank === 'genus' || hover.rank === 'species') ? hover : null;
   let cardStyle = null;
   if (cardNode && view.w) {
     const width = 220;
+    const estHeight = cardNode.rank === 'species' ? 320 : 150;
     const box = hoverBoxRef.current && hoverBoxRef.current.id === cardNode.id ? hoverBoxRef.current : null;
     const anchorLeft = box ? box.left : cardNode.x * kx + cam.x;
     const anchorRight = box ? box.right : anchorLeft + Math.max(48, String(cardNode.name || '').length * 7.8 + 16);
@@ -349,10 +448,17 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
     const rightSide = anchorRight + 10;
     const leftSide = anchorLeft - width - 10;
     const left = rightSide + width <= view.w - 12 ? rightSide : Math.max(8, leftSide);
-    const top = Math.max(8, Math.min(anchorY - 24, Math.max(8, view.h - 150)));
+    const top = Math.max(8, Math.min(anchorY - (cardNode.rank === 'species' ? 80 : 24), Math.max(8, view.h - estHeight)));
     cardStyle = { left, top };
   }
-  const cardLabel = cardNode ? taxonLabel(taxonomy, cardNode.name) : '';
+  const cardPlate = cardNode && cardNode.rank === 'species' && cardNode.header ? headerPlateRel(cardNode.header) : '';
+  const cardLabel = cardNode
+    ? cardNode.rank === 'species'
+      ? cardNode.header
+        ? spokenName(labelAt(plantLabels, cardNode.header.id), cardNode.name)
+        : ''
+      : taxonLabel(taxonomy, cardNode.name)
+    : '';
   const cardVernacular =
     cardLabel && cardNode && cardLabel.toLowerCase() !== cardNode.name.toLowerCase() ? cardLabel : '';
 
@@ -406,7 +512,12 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
             <ul className="tree-search-list" id="tree-search-list" role="listbox">
               {hits.length ? (
                 hits.map((hit, index) => {
-                  const vernacular = taxonLabel(taxonomy, hit.node.name);
+                  const vernacular =
+                    hit.node.rank === 'species'
+                      ? hit.node.header
+                        ? spokenName(labelAt(plantLabels, hit.node.header.id), hit.node.name)
+                        : ''
+                      : taxonLabel(taxonomy, hit.node.name);
                   const show =
                     vernacular && vernacular.toLowerCase() !== hit.node.name.toLowerCase() ? vernacular : '';
                   return (
@@ -417,12 +528,13 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => chooseHit(hit.node)}
                       >
-                        <span className={hit.node.rank === 'genus' ? 'latin' : ''}>{hit.node.name}</span>
+                        <span className={hit.node.rank === 'genus' || hit.node.rank === 'species' ? 'latin' : ''}>
+                          {hit.node.name}
+                        </span>
                         <span className="muted">
                           {show ? show + ' · ' : ''}
                           {rankWord(hit.node.rank, t)}
-                          {' · '}
-                          {hit.node.count.toLocaleString(lang)}
+                          {hit.node.rank !== 'species' ? ' · ' + hit.node.count.toLocaleString(lang) : ''}
                         </span>
                       </button>
                     </li>
@@ -511,8 +623,13 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
               const shown = labelShown(node, cam.k) && labelInView(node, cam, view.w, view.h);
               if (!shown) return null;
               const name = node.name;
-              if (node.rank === 'family' || node.rank === 'genus') {
-                const to = node.rank === 'family' ? familyPath(name, lang) : genusPath(name, lang);
+              if (node.rank === 'family' || node.rank === 'genus' || node.rank === 'species') {
+                const to =
+                  node.rank === 'family'
+                    ? familyPath(name, lang)
+                    : node.rank === 'genus'
+                      ? genusPath(name, lang)
+                      : plantPath(name, lang);
                 return (
                   <Link
                     key={node.id}
@@ -524,7 +641,9 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
                     onMouseLeave={() => leaveHover(node)}
                   >
                     {name}
-                    <span className="tree-count">{node.count.toLocaleString(lang)}</span>
+                    {node.rank !== 'species' ? (
+                      <span className="tree-count">{node.count.toLocaleString(lang)}</span>
+                    ) : null}
                   </Link>
                 );
               }
@@ -548,23 +667,49 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
             })}
             {cardNode && cardStyle ? (
               <div
-                className="tree-card"
+                className={'tree-card' + (cardNode.rank === 'species' ? ' tree-card-species' : '')}
                 style={cardStyle}
                 onMouseEnter={keepHover}
                 onMouseLeave={() => leaveHover(cardNode)}
               >
-                <div className="kicker">{cardNode.rank === 'genus' ? t.genus : t.family}</div>
-                <div className={cardNode.rank === 'genus' ? 'latin tree-card-name' : 'tree-card-name'}>
+                {cardPlate ? (
+                  <Link
+                    className="tree-card-plate"
+                    to={plantPath(cardNode.name, lang)}
+                    onClick={() => trackTreeSelect(cardNode.name, cardNode.rank, 'tree_card')}
+                  >
+                    <PlateImage rel={cardPlate} preferred="grid" alt="" />
+                  </Link>
+                ) : null}
+                <div className="kicker">{rankWord(cardNode.rank, t)}</div>
+                <div
+                  className={
+                    cardNode.rank === 'genus' || cardNode.rank === 'species' ? 'latin tree-card-name' : 'tree-card-name'
+                  }
+                >
                   {cardNode.name}
                 </div>
-                {cardVernacular ? <div>{cardVernacular}</div> : null}
-                <div className="muted">{t.plants_count(cardNode.count)}</div>
+                {cardVernacular ? <div className="tree-card-common">{cardVernacular}</div> : null}
+                {cardNode.rank !== 'species' ? (
+                  <div className="muted">{t.plants_count(cardNode.count)}</div>
+                ) : null}
                 <Link
                   className="tree-card-open"
-                  to={cardNode.rank === 'family' ? familyPath(cardNode.name, lang) : genusPath(cardNode.name, lang)}
+                  to={
+                    cardNode.rank === 'family'
+                      ? familyPath(cardNode.name, lang)
+                      : cardNode.rank === 'genus'
+                        ? genusPath(cardNode.name, lang)
+                        : plantPath(cardNode.name, lang)
+                  }
                   onClick={() => trackTreeSelect(cardNode.name, cardNode.rank, 'tree_card')}
                 >
-                  {cardNode.rank === 'family' ? t.tree_open_family : t.tree_open_genus} →
+                  {cardNode.rank === 'family'
+                    ? t.tree_open_family
+                    : cardNode.rank === 'genus'
+                      ? t.tree_open_genus
+                      : t.tree_open_species}{' '}
+                  →
                 </Link>
               </div>
             ) : null}
@@ -615,6 +760,7 @@ export default function TreePage({ lang, t, headers, taxonomy, status }) {
 function rankWord(rank, t) {
   if (rank === 'family') return t.family;
   if (rank === 'genus') return t.genus;
+  if (rank === 'species') return t.taxonomy_species || 'Species';
   if (rank === 'order') return t.tree_order;
   return t.tree_group;
 }

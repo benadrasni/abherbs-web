@@ -96,7 +96,8 @@ export function labelBox(node, cam) {
   const kx = cam.kx ?? cam.k;
   const x = node.x * kx + cam.x;
   const y = node.y * cam.k + cam.y;
-  const countChars = node.count != null ? String(node.count).length + 1 : 0;
+  const showCount = node.count != null && node.rank !== 'species';
+  const countChars = showCount ? String(node.count).length + 1 : 0;
   const width = Math.max(28, String(node.name || '').length * 7.4 + countChars * 6.2 + 16);
   const height = 18;
   return { x, y: y - height / 2, w: width, h: height };
@@ -148,7 +149,7 @@ export function fitCamera(layout, viewW, viewH) {
   const padX = viewW < 600 ? 16 : 28;
   const padY = 24;
   const height = Math.max(layout.height, 1);
-  const k = Math.max(Math.min((viewH - padY * 2) / height, 1.2), 0.01);
+  const k = Math.max(Math.min((viewH - padY * 2) / height, 1.2), 0.005);
   const kx = Math.max(k, fitScaleX(layout, viewW));
   return { x: padX, y: padY, k, kx };
 }
@@ -158,26 +159,29 @@ export function frameCamera(node, viewW, viewH, layout) {
   const pad = 48;
   const narrow = viewW < 600;
   let k = (viewH - pad * 2) / span;
-  if (node.rank === 'genus') k = narrow ? 1.0 : 1.15;
-  else if (node.rank === 'family') k = clamp(k, narrow ? 0.7 : 0.85, 1.35);
+  if (node.rank === 'species') k = narrow ? 1.0 : 1.15;
+  else if (node.rank === 'genus') k = clamp(k, narrow ? 0.75 : 0.9, 1.35);
+  else if (node.rank === 'family') k = clamp(k, narrow ? 0.45 : 0.55, 1.25);
   else k = clamp(k, 0.12, 1);
   k = clamp(k, 0.04, 1.8);
 
   const minKx = layout ? fitScaleX(layout, viewW) : 0;
   let kx = Math.max(k, minKx);
-  if (narrow && (node.rank === 'genus' || node.rank === 'family')) {
-    kx = Math.min(kx, 0.82);
+  if (narrow && (node.rank === 'species' || node.rank === 'genus' || node.rank === 'family')) {
+    kx = Math.min(kx, 0.74);
   }
 
   let anchorX;
-  if (node.rank === 'genus') {
-    anchorX = narrow ? viewW * 0.54 : Math.min(viewW * 0.58, 660);
+  if (node.rank === 'species') {
+    anchorX = narrow ? viewW * 0.48 : Math.min(viewW * 0.58, 680);
+  } else if (node.rank === 'genus') {
+    anchorX = narrow ? viewW * 0.34 : Math.min(viewW * 0.42, 460);
   } else if (node.rank === 'family') {
-    anchorX = narrow ? viewW * 0.36 : Math.min(viewW * 0.42, 460);
+    anchorX = narrow ? viewW * 0.24 : Math.min(viewW * 0.32, 360);
   } else if (node.rank === 'order') {
-    anchorX = narrow ? viewW * 0.24 : Math.min(viewW * 0.30, 340);
+    anchorX = narrow ? viewW * 0.20 : Math.min(viewW * 0.26, 300);
   } else {
-    anchorX = narrow ? viewW * 0.14 : Math.min(viewW * 0.22, 240);
+    anchorX = narrow ? viewW * 0.14 : Math.min(viewW * 0.20, 220);
   }
 
   return {
@@ -191,7 +195,7 @@ export function frameCamera(node, viewW, viewH, layout) {
 /** Keep the world point under (cx, cy) fixed while the scale changes. */
 export function zoomCamera(cam, cx, cy, nextK, minKx = 0) {
   const prevKx = cam.kx ?? cam.k;
-  const k = clamp(nextK, 0.01, 2);
+  const k = clamp(nextK, 0.005, 2);
   const kx = minKx > 0 ? Math.max(k, minKx) : k;
   const wx = (cx - cam.x) / prevKx;
   const wy = (cy - cam.y) / cam.k;

@@ -458,6 +458,7 @@ async function main() {
       (node) => {
         if (node.rank === 'family') return pageUrl(lang, ['family', node.name]);
         if (node.rank === 'genus') return pageUrl(lang, ['genus', node.name]);
+        if (node.rank === 'species') return pageUrl(lang, ['plant', node.name]);
         return '';
       },
       escapeHtml

@@ -150,15 +150,28 @@ test('fitCamera spreads columns horizontally across the viewport', () => {
   assert.ok(cam.x + layout.width * cam.kx <= 1280);
 });
 
-test('frameCamera keeps a genus parent family visible to its left', () => {
-  const layout = { width: 2140, height: 22506 };
-  const genus = { rank: 'genus', x: 1890, y: 5000, span: 22 };
-  const desktop = frameCamera(genus, 1280, 700, layout);
-  const desktopParentX = (genus.x - 210) * desktop.kx + desktop.x;
-  assert.ok(desktopParentX > 200);
-  const mobile = frameCamera(genus, 390, 600, layout);
-  const mobileParentX = (genus.x - 210) * mobile.kx + mobile.x;
-  assert.ok(mobileParentX > 10);
+test('Bellis perennis hangs beneath Bellis with its catalog header', () => {
+  const header = plant('Bellis perennis', 'Asteraceae', 'Asterales');
+  const root = buildTaxonomyTree([header]);
+  const bellis = named(root, 'Bellis', 'genus');
+  const species = named(root, 'Bellis perennis', 'species');
+  assert.ok(species);
+  assert.equal(species.parent, bellis);
+  assert.equal(species.header, header);
+  assert.equal(species.count, 1);
+});
+
+test('frameCamera keeps parent context visible for species and genus', () => {
+  const layout = { width: 2770, height: 43164 };
+  const species = { rank: 'species', x: 2520, y: 12000, span: 22 };
+  const desktopSpecies = frameCamera(species, 1280, 700, layout);
+  assert.ok((species.x - 210) * desktopSpecies.kx + desktopSpecies.x > 300);
+  const mobileSpecies = frameCamera(species, 390, 600, layout);
+  assert.ok((species.x - 210) * mobileSpecies.kx + mobileSpecies.x > 10);
+
+  const genus = { rank: 'genus', x: 2310, y: 12000, span: 220 };
+  const desktopGenus = frameCamera(genus, 1280, 700, layout);
+  assert.ok((genus.x - 210) * desktopGenus.kx + desktopGenus.x > 100);
 });
 
 test('zoomCamera preserves minKx when zooming vertically below the horizontal fit scale', () => {
