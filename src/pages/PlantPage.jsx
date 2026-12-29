@@ -31,6 +31,7 @@ import {
   fullApgRanks,
   genusOf,
   genusPath,
+  treePath,
   mergeSynonyms,
   publicObservations,
   rankValue,
@@ -222,6 +223,8 @@ export default function PlantPage({ lang, t, requestedName, taxonomy }) {
             {family}
             {family && order ? ' · ' : ''}
             {order}
+            {family || order ? ' · ' : ''}
+            <Link to={treePath(plant.name, lang)}>{t.tree_show}</Link>
           </div>
           {spoken ? (
             <>
