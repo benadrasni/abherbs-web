@@ -41,8 +41,6 @@ export function layoutTree(root) {
   return {
     root,
     nodes,
-    row: TREE_ROW,
-    col: TREE_COL,
     width: (maxDepth + 1) * TREE_COL + 40,
     height: Math.max(leaf, 1) * TREE_ROW,
   };
